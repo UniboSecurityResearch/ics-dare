@@ -25,10 +25,10 @@ The window is `X[t+d-Lw+1 .. t+d]` with `Lw = 128` (`--context`, the length the
 diffusion model is trained on) and a **look-ahead** of `d` rows. With `d = 0` (a
 causal purifier) the scored row is the last row of the window, where the denoiser has
 no right-hand context: on SWAT-CLEAN validation rows its reconstruction error there
-is about 4-5 times the error inside the window, and one to three rows of
+is about 2.0-2.5 times the error inside the window, and one to three rows of
 context remove almost all the gap. `d` is therefore chosen by a fixed rule on benign
 validation rows (`check_denoiser.py`: the smallest `d <= 8` within 20% of the best
-reachable error in every noise band; `d = 3` on the development model, stable across
+reachable error in every noise band; `d = 2` on the development model, stable across
 seeds). On SWaT (1 row per second) this delays every decision by `d` seconds; the
 repository's own decision rule already uses scores up to `w // 2` steps ahead
 (centered window). The causal purifier is calibrated as well, for comparison.
@@ -82,6 +82,7 @@ the test file with the same metric and FPR cap), and is reported on the final pa
 | `../main_train_diffusion.py` | training of the noise predictor |
 | `../main_purification.py` | `calibrate` / `attack` entrypoint |
 | `../purification_report.py` | tables from the outputs |
+| `../purification_analysis/` | read-only Perl analysis of the phase-2 records (p-values, per-block matrix, theta-alone control, follow-up tables; Perl core modules only; usage in each header) |
 | `../purification.sbatch`, `../purification_phase1.sh` | cluster jobs |
 
 ## Checks built into the code
