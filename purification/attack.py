@@ -8,7 +8,7 @@ Follows the evaluation recommended by Lee & Kim (ICCV 2023, Sec. 3.2):
     attacker as an alternative; BPDA only as a weaker reference (their Table 3);
   * stochastic defense evaluated with fresh randomness, over several draws.
 
-Threat model and budget are those of the undefended benchmark (swat_sweep.sbatch):
+Threat model and budget are those of the undefended benchmark (slurm/swat_sweep.sbatch):
 L-infinity box of `--epsilon-range-fraction` of each feature's training range,
 actuators protected on request, only the rows that feed the loss may change (the
 purified windows of the loss targets, which for the defended detector are the
@@ -38,6 +38,10 @@ the reference the defense is compared with, computed by the same code.
 Detection always uses the full theta + window detector of the (defended) detector
 on the chunk of the test split, as in calibration (decisions at a target depend only
 on scores within the detection window around it, so scores are recomputed there).
+
+A defense calibrated with --observed raw (purification.instances: the prediction from
+the purified input is compared with the target row as observed) is attacked through
+the same path: the attacker's gradient also flows through the unpurified target row.
 """
 
 from __future__ import annotations
@@ -53,7 +57,7 @@ import tensorflow as tf
 from adversarial.detector import repo_cached_detect
 from adversarial.targets import actuator_indices, sample_segment_blocks
 from .calibration import build_splits, check_reproduction
-from .common import git_state, load_data, load_detector, load_params, load_purifier
+from .common import git_state, load_data, load_detector, load_params, load_purifier, purifier_for_defense
 from .instances import Scorer, errors_tf, make_geometry, window_index
 from .purifier import Purifier, seed_pair
 
@@ -212,6 +216,15 @@ def kept_channels(dfn: dict, cols):
     return actuator_indices(cols) if dfn.get("keep_actuators") else None
 
 
+def raw_observation(dfn: dict) -> bool:
+    """True if the defense compares the prediction with the unpurified target row
+    (calibrate --observed raw); records written before the option are "purified"."""
+    observed = dfn.get("observed", "purified")
+    if observed not in ("purified", "raw"):
+        raise SystemExit(f"unknown observed mode {observed!r} in the defense record")
+    return observed == "raw"
+
+
 def run_attack(args) -> int:
     started = time.time()
     if args.require_reproduction:
@@ -252,21 +265,28 @@ def run_attack(args) -> int:
 
     # ---- defense, attacker's view of it ------------------------------------
     keep = kept_channels(dfn, cols)
-    p_def, _ = load_purifier(dfn.get("diffusion"), int(dfn["t_star"]), int(dfn["steps"]), dfn["sampler"], keep)
-    stochastic = not p_def.identity
+    kind = dfn.get("purifier_kind", "diffpure")
+    if kind == "diffpure":
+        p_def, _ = load_purifier(dfn.get("diffusion"), int(dfn["t_star"]), int(dfn["steps"]), dfn["sampler"], keep)
+    else:
+        p_def = purifier_for_defense(dfn, cols, x_train)
+    stochastic = p_def.stochastic
     if args.gradient in ("full", "bpda"):
         p_att, g_mode = p_def, ("bpda" if args.gradient == "bpda" else "full")
     elif args.gradient == "surrogate":
         if not args.attack_steps:
             raise SystemExit("--gradient surrogate needs --attack-steps")
+        if kind != "diffpure":
+            raise SystemExit("--gradient surrogate is defined for the diffpure purifier only")
         p_att, g_mode = Purifier(p_def.denoiser, p_def.t_star, args.attack_steps, dfn["sampler"],
                                  keep_channels=keep), "full"
     else:
         p_att, g_mode = Purifier(None, 0, 0), "full"
-    att_stochastic = not p_att.identity
+    att_stochastic = p_att.stochastic
     eot = args.eot if att_stochastic else 1
     draws = args.eval_draws if stochastic else 1
-    scorer = Scorer(model, p_def, geom, args.batch)
+    raw_obs = raw_observation(dfn)
+    scorer = Scorer(model, p_def, geom, args.batch, raw_observed=raw_obs)
     det = DefendedDetector(scorer, dfn["theta"], dfn["window"], model_type, c_off, c_len, first)
 
     # ---- targets --------------------------------------------------------------
@@ -279,7 +299,8 @@ def run_attack(args) -> int:
     else:
         targets = sample_segment_blocks(cand, args.max_targets) if 0 < args.max_targets < len(cand) else cand
     near = det.near(targets)
-    print(f"{name} | defense t*={p_def.t_star} K={p_def.n_steps} {dfn['sampler']} Lw={geom.length} "
+    print(f"{name} | defense t*={p_def.t_star} K={p_def.n_steps} {dfn['sampler']} "
+          f"observed={'raw' if raw_obs else 'purified'} Lw={geom.length} "
           f"look-ahead={geom.lookahead} theta={det.theta:.6g} "
           f"w={det.window} | attacker: {args.gradient} (t*={p_att.t_star}, K={p_att.n_steps}, EOT={eot}) | "
           f"{args.goal} on the {args.split} split: {len(targets)} targets, {len(near)} scored timesteps",
@@ -323,6 +344,8 @@ def run_attack(args) -> int:
     feat_range = x_range.max(axis=0) - x_range.min(axis=0)
     eps = (args.epsilon_range_fraction * feat_range).astype(np.float32)
     protected = actuator_indices(cols) if args.protect_actuators else []
+    if args.protect_actuators and not protected:
+        raise SystemExit("--protect-actuators matched no column of this dataset")
     if protected:
         eps[protected] = 0.0
     widx_global = window_index(c_off + loss_targets, geom, len(x_test))  # (n, Lw)
@@ -333,7 +356,7 @@ def run_attack(args) -> int:
     # Rows that can change (the threat model). "detector" (default): the rows that
     # feed the UNDEFENDED detector at the loss targets (target row, plus the history
     # rows for sequence models) -- the convention of the undefended benchmark
-    # (swat_sweep.sbatch), the SAME set for the undefended, defended and blind
+    # (slurm/swat_sweep.sbatch), the SAME set for the undefended, defended and blind
     # arms, so the defense is compared under one threat model; the purifier also
     # sees unmodified context rows. "window": every row of the purified windows
     # (a stronger attacker who also controls the context the defense adds; it was
@@ -366,7 +389,7 @@ def run_attack(args) -> int:
         with tf.GradientTape() as tape:
             tape.watch(xc)
             windows = tf.gather(xc, wi)
-            errs = errors_tf(model, p_att, windows, geom, seed, g_mode)
+            errs = errors_tf(model, p_att, windows, geom, seed, g_mode, raw_observed=raw_obs)
             inst = objective_terms(tf.reduce_mean(errs, axis=1), args.loss, args.goal,
                                    det.theta, args.margin)
             loss = tf.reduce_sum(inst * wt) * sign

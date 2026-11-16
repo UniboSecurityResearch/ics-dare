@@ -16,7 +16,7 @@ from adversarial.io_utils import load_scaler
 from data_loader import load_test_data, load_train_data
 
 # Threshold grids. "train" is the grid of the SWAT-CLEAN training runs
-# (swat_chrono_seeds.sbatch, retune_thresholds.TRAIN_*), "repo" the default grid of
+# (slurm/swat_chrono_seeds.sbatch, retune_thresholds.TRAIN_*), "repo" the default grid of
 # main_train.py, "wide" their union (retune_thresholds.WIDE_*).
 GRIDS = {
     "train": ([0.98, 0.99, 0.995, 0.999, 0.9995, 0.9999], [1, 3, 5, 10, 20, 30]),
@@ -86,6 +86,67 @@ def load_purifier(diffusion_dir: Optional[str], t_star: int, n_steps: int, sampl
         raise SystemExit("--diffusion is required for t* > 0")
     model, config = load_denoiser(diffusion_dir)
     return Purifier(model, t_star, n_steps, sampler, keep_channels=keep_channels), config
+
+
+_MODEL_CACHE: dict = {}
+
+
+def _cached(kind: str, directory: str, loader):
+    key = (kind, str(directory))
+    if key not in _MODEL_CACHE:
+        _MODEL_CACHE[key] = loader(directory)
+    return _MODEL_CACHE[key]
+
+
+def training_range(x_train: np.ndarray) -> np.ndarray:
+    """Per-feature range of the (standardised) training rows: the unit of the budgets
+    and of the quantize / bounded purifiers."""
+    return np.asarray(x_train.max(axis=0) - x_train.min(axis=0), dtype=np.float64)
+
+
+def purifier_from_spec(kind: str, level: float, *, diffusion: Optional[str] = None,
+                       purifier_model: Optional[str] = None, steps: int = 10, sampler: str = "ddpm",
+                       options: Optional[dict] = None, keep_channels=None, x_train=None, cols=None):
+    """Any purifier of purification.purifiers (DiffPure included) from its specification."""
+    from .purifiers import DIFFUSION_KINDS, WINDOW_MODEL_KINDS, build_purifier, feature_groups
+    denoiser = window_model = groups = None
+    if level > 0 and kind == "stageimpute":
+        if cols is None:
+            raise SystemExit("the stageimpute purifier needs the feature names")
+        try:
+            groups = feature_groups(cols, str((options or {}).get("groups", "stage")))
+        except (ValueError, OSError) as e:
+            raise SystemExit(f"stageimpute: {e}")
+    if level > 0 and kind in DIFFUSION_KINDS:
+        if not diffusion:
+            raise SystemExit(f"--diffusion is required for the {kind} purifier")
+        from .denoiser import load_denoiser
+        denoiser = _cached("denoiser", diffusion, load_denoiser)[0]
+    if level > 0 and kind in WINDOW_MODEL_KINDS:
+        if not purifier_model:
+            raise SystemExit(f"--purifier-model (main_train_purifier.py --kind {kind}) is required")
+        from .window_models import load_window_model
+        window_model, cfg = _cached("window", purifier_model, load_window_model)
+        if cfg.get("kind") != kind:
+            raise SystemExit(f"{purifier_model} was trained for {cfg.get('kind')}, not {kind}")
+    feat_range = training_range(x_train) if (kind in ("quantize", "bounded") and level > 0) else None
+    if feat_range is None and kind in ("quantize", "bounded") and level > 0:
+        raise SystemExit(f"the {kind} purifier needs the training rows")
+    return build_purifier(kind, level, denoiser=denoiser, window_model=window_model, feat_range=feat_range,
+                          keep_channels=keep_channels, steps=steps, sampler=sampler, options=options,
+                          groups=groups)
+
+
+def purifier_for_defense(dfn: dict, cols, x_train=None):
+    """The purifier of a defense_*.json record written by calibrate (every kind)."""
+    from adversarial.targets import actuator_indices
+    kind = dfn.get("purifier_kind", "diffpure")
+    level = float(dfn["t_star"]) if kind == "diffpure" else float(dfn["level"])
+    keep = actuator_indices(cols) if dfn.get("keep_actuators") else None
+    return purifier_from_spec(kind, level, diffusion=dfn.get("diffusion"), purifier_model=dfn.get("purifier_model"),
+                              steps=int(dfn.get("steps", 10)), sampler=dfn.get("sampler", "ddpm"),
+                              options=dfn.get("purifier_options"), keep_channels=keep, x_train=x_train,
+                              cols=cols)
 
 
 def data_digest(dataset: str) -> dict:

@@ -19,7 +19,11 @@ the window of `Lw` consecutive rows containing every row the detector uses is
 3. the **unchanged detector** scores the purified window: AE on the scored row,
    sequence models on the `h` rows before it and on the scored row as observed
    target. The observed target is purified too, so no path from the input to the
-   score bypasses the purifier.
+   score bypasses the purifier (default). Phase 3 also tests the **raw observation**
+   (`calibrate --observed raw`): the input is purified, the prediction is compared
+   with the target row as observed, so the purifier no longer removes the anomaly
+   from the score; the observed row then reaches the score unpurified, and the
+   attacks differentiate that path too.
 
 The window is `X[t+d-Lw+1 .. t+d]` with `Lw = 128` (`--context`, the length the
 diffusion model is trained on) and a **look-ahead** of `d` rows. With `d = 0` (a
@@ -29,7 +33,8 @@ is about 4-5 times the error inside the window, and one to three rows of
 context remove almost all the gap. `d` is therefore chosen by a fixed rule on benign
 validation rows (`check_denoiser.py`: the smallest `d <= 8` within 20% of the best
 reachable error in every noise band; `d = 3` on the development model, stable across
-seeds). On SWaT (1 row per second) this delays every decision by `d` seconds; the
+seeds; `d = 2` for `models/diffusion_swat_v1`, the model of phases 1_v2, 2 and 3, in
+`outputs/purification/phase1_v2/denoiser_check/check.json`). On SWaT (1 row per second) this delays every decision by `d` seconds; the
 repository's own decision rule already uses scores up to `w // 2` steps ahead
 (centered window). The causal purifier is calibrated as well, for comparison.
 With `t* = 0` the purifier is the identity and the defended detector *is* the
@@ -52,7 +57,7 @@ the test file with the same metric and FPR cap), and is reported on the final pa
   alternative attacker; **BPDA** and a **defense-blind** attacker as weaker
   references;
 * the same budget and mask conventions as the undefended benchmark
-  (`swat_sweep.sbatch`): L-inf box of a fraction of each feature's training range,
+  (`slurm/swat_sweep.sbatch`): L-inf box of a fraction of each feature's training range,
   actuators protected, sign steps of `alpha_relative x eps`, random start; evasion
   loss on the targets the (defended) detector flags on clean data (E), false-alarm
   loss on normal targets;
@@ -82,7 +87,13 @@ the test file with the same metric and FPR cap), and is reported on the final pa
 | `../main_train_diffusion.py` | training of the noise predictor |
 | `../main_purification.py` | `calibrate` / `attack` entrypoint |
 | `../purification_report.py` | tables from the outputs |
-| `../purification.sbatch`, `../purification_phase1.sh` | cluster jobs |
+| `per_attack.py` | detection of whole attacks without an attacker (`per-attack`) |
+| `purifiers.py` | the other purification methods (smooth, quantize, score, bounded, magnet, defensegan, stageimpute) |
+| `window_models.py` | window autoencoder / VAE for MagNet and Defense-GAN (plain TF, weights in `.npz`) |
+| `erba.py` | Erba-style attacks (black-box concealment, white-box DIMVA 2023) and their evaluation (`conceal`, `erba`) |
+| `../main_train_purifier.py` | training of the MagNet / Defense-GAN window models |
+| `../slurm/purification.sbatch` | generic cluster worker (one task line per array element) |
+| `../slurm/purification_phase*.sh`, `../slurm/purification_followup.sh` | launchers of each phase (`--plan`, queue, `--report`) |
 
 ## Checks built into the code
 
@@ -93,6 +104,18 @@ the test file with the same metric and FPR cap), and is reported on the final pa
 * `python -m purification.tests.test_defended`: identity defense = attack suite's
   errors and gradients exactly; gradient through the purifier = finite differences;
   BPDA backward = identity;
+* `python -m purification.tests.test_attack_smoke`: every attack arm end to end on
+  synthetic data (toy AE and denoiser);
+* `python -m purification.tests.test_variants`: the variants (raw observation:
+  errors, scorer and gradients; fixed operating point; `calibrate` end to end, then
+  attacks and per-attack detection of a raw-observation defense; `calibrate` with the
+  other purifiers writes the names the phase-3 launcher expects);
+* `python -m purification.tests.test_purifiers`: every purifier (identity at level 0,
+  kept channels, seeds, gradients against finite differences, BPDA) and a short training
+  of the MagNet / Defense-GAN models;
+* `python -m purification.tests.test_erba`: the Erba-style attacks (only attack rows,
+  only controlled features, valid states, normal range, causality of the white box) and
+  the `erba` evaluation end to end;
 * `calibrate` exits with code 3 if `t* = 0` does not reproduce the stored theta,
   window and F1;
 * `attack` checks that the fast (neighbourhood-only) detection equals the full
@@ -132,6 +155,9 @@ detection on SWaT for this detector, and phase 2 reports that rather than a tune
 defense.
 
 ## Two phases
+
+All launchers are in `slurm/` and are run from the login node, e.g.
+`bash slurm/purification_phase3.sh --plan`.
 
 1. `purification_phase1.sh` (AE seed 7, **tuning** split, 512 targets per attack):
    denoiser check, clean-utility curve over `t*` (with and without look-ahead),
@@ -173,6 +199,66 @@ defense.
    (`--range-start 21600`), which sets the range of many sensors. F5: detection of whole
    attacks without an attacker (`main_purification.py per-attack`), because row-level F1
    is dominated by attack 28 and the attacks are otherwise measured on a central block.
+   Queued in the order calibrations of F3 -> F3 and F4 -> F5, F1, F2.
+3. `purification_phase3.sh` (November 2026): purification against the **realistic
+   concealment attacks of Erba et al.**, which the gradient attacks of phases 1-2 are not:
+   those change past readings too and optimise a whole block as if the future were known,
+   which Erba et al. (RICSS 2024) show is not realisable ("the attacker knows the future
+   and alters the past"); they remain a worst case. Here the attacker rewrites, in real
+   time, only the current readings of the PLCs it controls (the stages of the attacked
+   components), with no magnitude budget (any value in the normal range):
+   * black box (`main_purification.py conceal`): replay of normal readings recorded
+     before the attack (as many rows as the attack lasts, 200 rows away from any attack:
+     `--capture`, `--guard`), and an autoencoder trained on benign data that maps anomalous
+     readings to normal-looking ones (the `concealment/` suite), stage-all and
+     stage-sensors;
+   * white box (`main_purification.py erba --whitebox`): Erba & Tippenhauer, DIMVA 2023,
+     reading by reading, continuous readings of the current row only, against the
+     undefended detector (the attacker does not know the purifier) and the defended one
+     (it does, EOT over the purifier's randomness).
+   Purifiers (`calibrate --purifier`, purification/purifiers.py): DiffPure, smoothing and
+   quantisation (Guo et al. 2018), score-based Langevin purification (Yoon et al. 2021),
+   PixelDefend-style bounded likelihood ascent (Song et al. 2018), MagNet's reformer
+   (Meng & Chen 2017) and Defense-GAN's projection (Samangouei et al. 2018; generator =
+   a VAE decoder), the last two trained by `main_train_purifier.py`. Each in four
+   variants: plain; A (`--observed raw`); B (`--keep-actuators`); A + B. And
+   **leave-one-stage-out imputation** (`stageimpute`, variants A and A + B only; see
+   below). Seed 7, all six
+   architectures; block rows flagged and attacks detected without attack and after each
+   attack (`table_erba.csv` of the report).
+
+### Leave-one-stage-out imputation (`--purifier stageimpute`)
+
+Phase 2 showed why denoising fails here: a model of normal data moves every window
+towards normal, so it removes the real attack with the perturbation, and it works in the
+direction of an attacker who wants an attack to look normal. The attacker of Erba et al.
+controls the PLCs of the attacked stage only: it can make ITS readings look normal, not
+make them agree with what the other stages measure. `StageImputePurifier` therefore does
+not denoise a stage's readings; it discards them and regenerates them from the other
+stages (one reverse diffusion per stage, the stage's channels from noise at timestep
+`level`, the others known by replacement after every step; `resample` = RePaint's
+resampling, `samples` = imputations averaged), and the detector compares the result with
+the readings as observed (`--observed raw`, mandatory). With `level` = 1000 the observed
+readings of a stage have no path to their own imputed values (checked by the test: the
+gradient is exactly zero), so the attacker reaches the score only through the observed
+side and through the conditioning of the OTHER stages. It uses the diffusion model of
+phase 1 (no training). Groups: the stage in the tag (SWaT, WADI) or a JSON file
+(`--purifier-opt groups=FILE`).
+
+    python3 main_purification.py calibrate --dataset SWAT-CLEAN --model-dir models/swatchrono_ae_s7 \
+        --purifier stageimpute --diffusion models/diffusion_swat_v1 --levels 0 1000 \
+        --purifier-opt steps=20 resample=2 --observed raw --lookahead <check.json> --out <folder>
+
+What it can and cannot show. It can expose a concealment that breaks the agreement
+between stages (a replayed stage out of phase with the others; a spoofed level while
+the downstream flow changes). It cannot expose an attack whose physical effect stays
+inside the stages the attacker controls, nor an attacker who controls every stage
+(`--controlled all`): there the data carry no evidence. Cost: stages x steps x resample
+x samples denoiser evaluations per window (6 x 20 x 2 = 240 on SWaT, against 10 for
+DiffPure with K = 10); `--context 32` or 64 reduces the window if the calibration of the
+whole test file is too slow. On the synthetic test (two correlated stages, exact
+noise predictor) plain replacement recovers a correlation of 0.77 with the other stage
+against 0.90 exact, `resample=4` 0.91: resampling matters.
 
 Tools added for phase 2: `--loss log` (PGD on the mean log score, so targets far
 above `theta` do not dominate the objective), `--loss margin --margin kappa` (the log

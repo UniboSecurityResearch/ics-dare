@@ -12,7 +12,18 @@ row t sits at position p = Lw-1-d of the window:
     AE:        e_t = (f(P(W_t)[p]) - P(W_t)[p])^2
     sequence:  e_t = (f(P(W_t)[p-o-h : p-o]) - P(W_t)[p])^2
 so the observed target row is purified too (no un-purified path from the input to
-the score).
+the score). This is the default ("purified" observation) and the DiffPure reading.
+
+RAW observation (raw_observed=True, calibrate --observed raw): the model input is
+purified as above, but the score compares the prediction with the row as observed,
+    AE:        e_t = (f(P(W_t)[p]) - W_t[p])^2
+    sequence:  e_t = (f(P(W_t)[p-o-h : p-o]) - W_t[p])^2
+A denoiser trained on normal data moves an anomalous target towards normal: with the
+purified observation the anomaly itself is removed from the score, with the raw one
+it stays (and the purified prediction is the normal behaviour it is compared with).
+The price: the observed row reaches the score without purification, so an attacker
+can move it directly (the attacks differentiate this path too). With the identity
+purifier the two are the same detector.
 
 d >= 0 is the purifier's LOOK-AHEAD (seconds of detection delay on SWaT). A causal
 purifier (d = 0) puts the scored row at the right edge of the window, where the
@@ -103,10 +114,14 @@ def detector_input(purified, geom: Geometry):
     return hist, observed
 
 
-def errors_tf(model, purifier, windows: tf.Tensor, geom: Geometry, seed, gradient: str = "full"):
-    """Differentiable per-feature squared errors (B, d) of the defended detector."""
+def errors_tf(model, purifier, windows: tf.Tensor, geom: Geometry, seed, gradient: str = "full",
+              raw_observed: bool = False):
+    """Differentiable per-feature squared errors (B, d) of the defended detector
+    (raw_observed: compare with the unpurified target row, see the module docstring)."""
     purified = purifier(windows, seed, gradient) if not purifier.identity else windows
     inputs, observed = detector_input(purified, geom)
+    if raw_observed:
+        observed = windows[:, geom.target_pos, :]
     pred = model(inputs, training=False)
     if isinstance(pred, (list, tuple)):
         pred = pred[0]
@@ -122,11 +137,12 @@ class Scorer:
     purified in float32 by a compiled TensorFlow function, then scored the same way.
     """
 
-    def __init__(self, keras_model, purifier, geom: Geometry, batch: int = 1024):
+    def __init__(self, keras_model, purifier, geom: Geometry, batch: int = 1024, raw_observed: bool = False):
         self.model = keras_model
         self.purifier = purifier
         self.geom = geom
         self.batch = int(batch)
+        self.raw_observed = bool(raw_observed)
         self._purify = None
         if not purifier.identity:
             p = purifier
@@ -145,6 +161,7 @@ class Scorer:
         for k, start in enumerate(range(0, len(targets), self.batch)):
             tb = targets[start:start + self.batch]
             win = series[window_index(tb, self.geom, len(series))]
+            raw_target = win[:, self.geom.target_pos, :]   # float64, as observed
             if self._purify is not None:
                 n = len(tb)
                 pad = self.batch - n  # fixed batch shape: one trace only
@@ -154,6 +171,8 @@ class Scorer:
                 w32 = self._purify(tf.constant(w32), seed_pair(seed_base, k)).numpy()[:n]
                 win = w32.astype(np.float64)
             inputs, observed = detector_input(win, self.geom)
+            if self.raw_observed:
+                observed = raw_target
             pred = self.model.predict(inputs, batch_size=4096, verbose=0)
             if isinstance(pred, (list, tuple)):
                 pred = pred[0]

@@ -126,6 +126,24 @@ def grid_search(val_scores, tune_scores, tune_labels, final_scores, final_labels
                 tune=tune, final=final)
 
 
+def fixed_point(val_scores, tune_scores, tune_labels, final_scores, final_labels, model_type: str,
+                percentile: float, window: int, theta: Optional[float] = None, metric: str = "F1") -> dict:
+    """A FIXED operating point instead of the grid search (calibrate --operating-point):
+    theta = the `percentile` quantile of the validation scores (or the given theta) and
+    the given window, scored on the tuning and final parts like grid_search (same keys).
+    With the undefended detector's percentile and window this keeps its validation
+    false-positive budget, so a defended detector is compared without re-choosing the
+    window or the percentile (grid_search may move both, and theta with them)."""
+    if theta is None:
+        theta = float(np.quantile(val_scores, percentile))
+    tune = detection_metrics(tune_scores, tune_labels, theta, window, model_type)
+    final = detection_metrics(final_scores, final_labels, theta, window, model_type)
+    yhat, y = _detect_eval(tune_scores, tune_labels, theta, window, model_type)
+    return dict(percentile=float(percentile), window=int(window), theta=float(theta),
+                tune_selection_value=float(metrics.get(metric)(yhat, y)), tune_fpr=float(tune["fpr"]),
+                tune=tune, final=final)
+
+
 # theta is a quantile of float32 network scores recomputed on the GPU: cuDNN kernels
 # are not bit-reproducible across runs/batch sizes, which moves the quantile of some
 # CNN/DNN/LSTM detectors by up to ~1e-3 (relative; phase 2: 8.5e-4 at most) while the

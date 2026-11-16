@@ -23,9 +23,9 @@ from pathlib import Path
 import numpy as np
 
 from adversarial.detector import repo_cached_detect
-from .attack import DefendedDetector, kept_channels
+from .attack import DefendedDetector, kept_channels, raw_observation
 from .calibration import build_splits, detection_metrics
-from .common import load_data, load_detector, load_purifier
+from .common import load_data, load_detector, load_purifier, purifier_for_defense
 from .instances import Scorer, make_geometry
 
 
@@ -74,9 +74,12 @@ def run_per_attack(args) -> int:
         splits = build_splits(args.dataset, x_train, x_test, y_test, geom)
         off, n, labels = splits.final_offset, splits.final_len, splits.final_labels
         first = geom.first_target
-        purifier, _ = load_purifier(dfn.get("diffusion"), int(dfn["t_star"]), int(dfn["steps"]), dfn["sampler"],
-                                    kept_channels(dfn, cols))
-        scorer = Scorer(model, purifier, geom, args.batch)
+        if dfn.get("purifier_kind", "diffpure") == "diffpure":
+            purifier, _ = load_purifier(dfn.get("diffusion"), int(dfn["t_star"]), int(dfn["steps"]), dfn["sampler"],
+                                        kept_channels(dfn, cols))
+        else:
+            purifier = purifier_for_defense(dfn, cols, x_train)
+        scorer = Scorer(model, purifier, geom, args.batch, raw_observed=raw_observation(dfn))
         theta, window = float(dfn["theta"]), int(dfn["window"])
         runs = attack_runs(labels, first)
         if purifier.identity:
@@ -85,12 +88,14 @@ def run_per_attack(args) -> int:
         else:
             runs = [r for r in runs if len(r) <= args.max_run]
             positions = DefendedDetector(scorer, theta, window, model_type, off, n, first).near(np.concatenate(runs))
-            draws = args.eval_draws
+            draws = args.eval_draws if purifier.stochastic else 1
         scores = np.zeros((draws, n - first))
         for d in range(draws):
             scores[d, positions - first] = scorer.errors(x_test, off + positions, 40_000_000 + 1000 * d).mean(axis=1)
-        base = dict(model=name, t_star=int(dfn["t_star"]), sampler=dfn["sampler"],
-                    keep_actuators=bool(dfn.get("keep_actuators")), window=window, draws=draws)
+        base = dict(model=name, purifier=dfn.get("purifier_kind", "diffpure"),
+                    level=float(dfn.get("level", dfn["t_star"])), t_star=int(dfn["t_star"]), sampler=dfn["sampler"],
+                    keep_actuators=bool(dfn.get("keep_actuators")), observed=dfn.get("observed", "purified"),
+                    operating_point=dfn.get("operating_point", "search"), window=window, draws=draws)
         for k in args.theta_factors:
             th = theta * k
             det = np.stack([repo_cached_detect(s, th, window, model_type, "same") for s in scores])

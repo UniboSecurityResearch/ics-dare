@@ -31,6 +31,10 @@ def attack_rows(root):
             run=os.path.relpath(os.path.dirname(path), root), model=s["model"], split=s["split"],
             goal=s["goal"], t_star=s["defense"]["t_star"], steps=s["defense"]["purifier"]["n_denoising_steps"],
             sampler=s["defense"]["sampler"], keep_actuators=bool(s["defense"].get("keep_actuators")),
+            purifier=s["defense"].get("purifier_kind", "diffpure"),
+            level=s["defense"].get("level", s["defense"]["t_star"]),
+            observed=s["defense"].get("observed", "purified"),
+            operating_point=s["defense"].get("operating_point", "search"),
             theta_factor=s["defense"].get("theta_factor", 1.0), range_start=a.get("range_start", 0),
             theta=s["defense"]["theta"], window=s["defense"]["window"],
             attacker=a["gradient"], attacker_steps=a["purifier"]["n_denoising_steps"], eot=a["eot"],
@@ -45,6 +49,26 @@ def attack_rows(root):
             point=s["reported_point"], linf=r["linf_scaled"], changed_cells=r["changed_cells"],
             minutes=round(s["runtime_seconds"] / 60, 1),
             stopped_early=bool(s.get("stopped_early"))))
+    return rows
+
+
+def erba_rows(root):
+    """One row per (detector, defense, attack) of the `erba` evaluations (phase 3)."""
+    rows = []
+    for path in sorted(glob.glob(os.path.join(root, "**", "summary.json"), recursive=True)):
+        with open(path) as fd:
+            s = json.load(fd)
+        if "attacks" not in s:
+            continue
+        d = s["defense"]
+        variant = ("A" if d.get("observed") == "raw" else "") + ("B" if d.get("keep_actuators") else "")
+        for name, r in s["attacks"].items():
+            rows.append(dict(run=os.path.relpath(os.path.dirname(path), root), model=s["model"],
+                             purifier=d.get("purifier_kind", "diffpure"), level=d.get("level", d.get("t_star")),
+                             variant=variant or "plain", operating_point=d.get("operating_point", "search"),
+                             theta=d["theta"], window=d["window"], attack=name, flagged=r["flagged"],
+                             flagged_std=r.get("flagged_std", ""), attacks_detected=r["attacks_detected"],
+                             draws=s["eval_draws"], block=s["block_length"], minutes=round(s["runtime_seconds"] / 60, 1)))
     return rows
 
 
@@ -78,6 +102,22 @@ def fmt(v, nd=4):
         return str(v)
 
 
+def variant(r):
+    """Short markers of the defense variant and threat-model options (empty for phase 2)."""
+    out = "" if r["purifier"] == "diffpure" else f"{r['purifier']} level {r['level']:g} "
+    if r["keep_actuators"]:
+        out += "sensors-only "
+    if r["observed"] != "purified":
+        out += f"observed={r['observed']} "
+    if r["operating_point"] != "search":
+        out += f"op={r['operating_point']} "
+    if float(r["theta_factor"]) != 1.0:
+        out += f"theta x{float(r['theta_factor']):g} "
+    if int(r["range_start"]):
+        out += f"range from {r['range_start']} "
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("roots", nargs="+")
@@ -85,8 +125,21 @@ def main():
     for root in args.roots:
         cal = calib_rows(root)
         att = attack_rows(root)
+        erb = erba_rows(root)
         write(cal, os.path.join(root, "table_calibration.csv"))
         write(att, os.path.join(root, "table_attacks.csv"))
+        write(erb, os.path.join(root, "table_erba.csv"))
+        if erb:
+            print(f"== {root}: Erba-style attacks (share of attack block rows flagged / attacks detected)")
+            attacks = sorted({r["attack"] for r in erb}, key=lambda a: (a != "none", a))
+            print("  " + " " * 52 + "  ".join(f"{a[:22]:>22}" for a in attacks))
+            keyf = lambda r: (r["model"], r["purifier"], float(r["level"] or 0), r["variant"])
+            for key in sorted({keyf(r) for r in erb}):
+                cells = {r["attack"]: r for r in erb if keyf(r) == key}
+                label = f"{key[0][:20]:<20} {key[1]:<10} {key[2]:<7g} {key[3]:<5}"
+                print(f"  {label:<52}" + "  ".join(
+                    (f"{cells[a]['flagged']:.3f} / {cells[a]['attacks_detected']:.2f}".rjust(22) if a in cells else " " * 22)
+                    for a in attacks))
         print(f"== {root}: clean detection with purification (final split)")
         for r in cal:
             print(f"  {r['run']:<28} t*={r['t_star']:>4} K={r['steps']:>3} pct={r['percentile']:<7} "
@@ -101,7 +154,7 @@ def main():
                   f"a={r['alpha_rel']:<5} it={r['iterations']:<3} n={r['targets']:<4}{'' if not r['block'] else '/' + str(r['blocks']) + 'x' + str(r['block'])} "
                   f"{'' if r['protected'] else 'actFREE '}{'' if r['random_start'] else 'noRS '}"
                   f"{'' if r['loss'] == 'mean' else 'loss=' + r['loss'] + ' '}{'' if r['restarts'] == 1 else 'R=' + str(r['restarts']) + ' '}"
-                  f"{'' if r['sampler'] == 'ddpm' else r['sampler'] + ' '}t*={r['t_star']:>4} "
+                  f"{'' if r['sampler'] == 'ddpm' else r['sampler'] + ' '}{variant(r)}t*={r['t_star']:>4} "
                   f"K={r['steps']:>3} {r['attacker']:<9}(K={r['attacker_steps']},EOT={r['eot']}) "
                   f"flagged {fmt(r['clean_flagged'])} -> {fmt(r['adv_flagged'])}+-{fmt(r['adv_flagged_std'])}"
                   f"{extra} [{r['split']}, {r['minutes']} min{', STOPPED EARLY' if r['stopped_early'] else ''}]")

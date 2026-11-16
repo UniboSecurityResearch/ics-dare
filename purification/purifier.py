@@ -29,6 +29,8 @@ from . import schedule as S
 
 
 class Purifier:
+    kind = "diffpure"  # see purification.purifiers for the other methods (same interface)
+
     def __init__(self, denoiser, t_star: int, n_steps: int, sampler: str = "ddpm",
                  T: int = S.T_DEFAULT, keep_channels: Optional[Sequence[int]] = None):
         if t_star < 0 or t_star > T:
@@ -58,9 +60,17 @@ class Purifier:
     def identity(self) -> bool:
         return self.t_star == 0
 
+    @property
+    def stochastic(self) -> bool:
+        return not self.identity
+
+    @property
+    def level(self) -> float:
+        return float(self.t_star)
+
     def describe(self) -> dict:
-        return dict(t_star=self.t_star, n_denoising_steps=self.n_steps, sampler=self.sampler,
-                    timesteps=self.steps, T=self.T, keep_channels=self.keep_channels)
+        return dict(kind=self.kind, level=self.level, t_star=self.t_star, n_denoising_steps=self.n_steps,
+                    sampler=self.sampler, timesteps=self.steps, T=self.T, keep_channels=self.keep_channels)
 
     def _eps(self, x, t_vec):
         return self.denoiser(x, t_vec, training=False)

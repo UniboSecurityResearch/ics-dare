@@ -1,11 +1,12 @@
-"""Check task files for purification.sbatch before queueing them.
+"""Check task files for slurm/purification.sbatch before queueing them.
 
     python -m purification.check_tasks TASKFILE [TASKFILE ...]   (from the repository root)
 
 Every line is "<output folder> <script> <arguments>". Checks: the script is
-main_purification.py, its argument parser accepts the arguments (the same parser the
-job will use, so a missing required option such as --out fails here instead of on the
-cluster), --out equals the output folder, and no two lines share an output folder.
+main_purification.py or main_train_purifier.py, its argument parser accepts the
+arguments (the same parser the job will use, so a missing required option such as
+--out fails here instead of on the cluster), --out equals the output folder, and no
+two lines share an output folder.
 """
 
 import shlex
@@ -14,6 +15,9 @@ import sys
 
 def check(paths) -> int:
     import main_purification
+    import main_train_purifier
+    parsers = {"main_purification.py": main_purification.parse_args,
+               "main_train_purifier.py": main_train_purifier.parse_args}
     seen, errors, n = {}, 0, 0
     for path in paths:
         with open(path) as fd:
@@ -24,14 +28,14 @@ def check(paths) -> int:
                 parts = shlex.split(line)
                 folder, script, argv = parts[0], parts[1], parts[2:]
                 where = f"{path}:{k}"
-                if script != "main_purification.py":
+                if script not in parsers:
                     print(f"ERROR {where}: unexpected script {script}")
                     errors += 1
                     continue
                 try:
-                    args = main_purification.parse_args(argv)
+                    args = parsers[script](argv)
                 except SystemExit:
-                    print(f"ERROR {where}: arguments rejected by main_purification.py (see above)")
+                    print(f"ERROR {where}: arguments rejected by {script} (see above)")
                     errors += 1
                     continue
                 if args.out != folder:
