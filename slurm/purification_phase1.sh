@@ -4,8 +4,8 @@
 # that the configuration chosen here (t*, denoising steps, EOT, iterations) is never
 # chosen on the final split used for the reported results (phase 2).
 #
-#   bash purification_phase1.sh            # checks the code state, then queues every job
-#   bash purification_phase1.sh --report   # any time (also with jobs still running):
+#   bash slurm/purification_phase1.sh            # checks the code state, then queues every job
+#   bash slurm/purification_phase1.sh --report   # any time (also with jobs still running):
 #                                          # tables of what has finished + one archive
 #
 # The first run (outputs/purification/phase1, jobs 59934-59936) trained the diffusion
@@ -168,19 +168,19 @@ submit() {  # $1 = label, rest = sbatch arguments; prints the job id
     echo "$id"
 }
 K=$(submit check --array=0 --time=01:00:00 --mail-type=END,FAIL \
-    --export=ALL,TASKS="$REPO/$TD/check.txt" purification.sbatch)
+    --export=ALL,TASKS="$REPO/$TD/check.txt" slurm/purification.sbatch)
 CM=$(submit calib_main --array=0 --time=12:00:00 --mail-type=END,FAIL \
     --dependency=afterok:"$K" --kill-on-invalid-dep=yes \
-    --export=ALL,TASKS="$REPO/$TD/calibrate_main.txt" purification.sbatch)
+    --export=ALL,TASKS="$REPO/$TD/calibrate_main.txt" slurm/purification.sbatch)
 CR=$(submit calib_other --array=0-$((N_CAL - 1))%2 --time=12:00:00 --mail-type=END,FAIL \
     --dependency=afterok:"$K" --kill-on-invalid-dep=yes \
-    --export=ALL,TASKS="$REPO/$TD/calibrate.txt" purification.sbatch)
+    --export=ALL,TASKS="$REPO/$TD/calibrate.txt" slurm/purification.sbatch)
 # the attacks need the main calibration to succeed (t* = 0 reproduction check) and
 # wait for the other calibrations to end (the last 3 attacks use their defenses)
 A=$(submit attacks --array=0-$((N_ATT - 1))%3 --time=12:00:00 --mail-type=END,FAIL \
     --dependency=afterok:"$CM",afterany:"$CR" --kill-on-invalid-dep=yes \
-    --export=ALL,TASKS="$REPO/$TD/attacks.txt" purification.sbatch)
+    --export=ALL,TASKS="$REPO/$TD/attacks.txt" slurm/purification.sbatch)
 echo
 echo "Queued: check ($K) -> main calibration ($CM) + $N_CAL others ($CR) -> $N_ATT attacks ($A); ids in $P1/jobs.txt"
 echo "Follow:  squeue -u $USER -o \"%.18i %.9T %.10M %.14R %j\""
-echo "Report (also while running):  bash purification_phase1.sh --report"
+echo "Report (also while running):  bash slurm/purification_phase1.sh --report"

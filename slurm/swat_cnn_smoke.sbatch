@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=swat_cnn_noxla
+#SBATCH --job-name=swat_cnn_smoke
 #SBATCH --mail-type=ALL
 #SBATCH --mail-user=dhyana.schirra@studio.unibo.it
 #SBATCH --partition=a100
@@ -9,28 +9,15 @@
 #SBATCH --mem=16G
 #SBATCH --gres=gpu:1
 #SBATCH --chdir=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
-#SBATCH --output=slurm.swat_cnn_noxla.%j.out
-#SBATCH --error=slurm.swat_cnn_noxla.%j.err
+#SBATCH --output=slurm.swat_cnn_smoke.%j.out
+#SBATCH --error=slurm.swat_cnn_smoke.%j.err
 
 # A diagnostic run using the repository's EXISTING evaluation protocol.
 # It does not fix train/validation leakage, change the prediction target,
 # or implement a normal-only threshold-calibration protocol.
-# First apply cnn_disable_optimizer_xla.patch to detector/cnn.py.
-# Submit: sbatch swat_cnn_smoke_no_xla.sbatch
-# This job does not modify repository source files or install packages.
+# Submit: sbatch slurm/swat_cnn_smoke.sbatch
 set -euo pipefail
-ERROR_LOG=""
-report_error() {
-    local status="$1" line="$2"
-    trap - ERR
-    printf 'ERROR: line %s, exit %s\n' "$line" "$status" >&2
-    if [[ -n "$ERROR_LOG" && -f "$ERROR_LOG" ]]; then
-        printf 'Last 100 lines of %s:\n' "$ERROR_LOG" >&2
-        tail -n 100 "$ERROR_LOG" >&2 || true
-    fi
-    exit "$status"
-}
-trap 'report_error "$?" "$LINENO"' ERR
+trap 'code=$?; printf "ERROR: line %s, exit %s\n" "$LINENO" "$code" >&2; exit "$code"' ERR
 : "${SLURM_JOB_ID:?Submit this script with sbatch, not bash on the login node.}"
 
 REPO=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
@@ -72,7 +59,6 @@ APPTAINER=(
     --env "CUDA_VISIBLE_DEVICES=$GPU_IDS"
     --env "PYTHONPATH=$REPO"
     --env "TF_FORCE_GPU_ALLOW_GROWTH=true"
-    --env "TF_XLA_FLAGS=--tf_xla_auto_jit=0"
     --env "OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-8}"
     --env "TF_NUM_INTRAOP_THREADS=${SLURM_CPUS_PER_TASK:-8}"
     --env "TF_NUM_INTEROP_THREADS=2"
@@ -90,10 +76,8 @@ if command -v git >/dev/null && git -C "$REPO" rev-parse --is-inside-work-tree >
         > "$RUN_DIR/tracked_code_changes.patch"
 fi
 
-echo "Checking GPU forward, backward and optimizer execution before loading SWaT..."
-ERROR_LOG="$RUN_DIR/gpu_preflight.log"
-"${APPTAINER[@]}" python3 -u - <<'PY' 2>&1 | tee "$ERROR_LOG"
-import inspect
+echo "Checking TensorFlow GPU execution before training..."
+"${APPTAINER[@]}" python3 -u - <<'PY'
 import json
 import os
 from pathlib import Path
@@ -110,56 +94,13 @@ if not gpus:
     raise RuntimeError("TensorFlow sees no GPU. Stopping instead of training on CPU.")
 for gpu in gpus:
     tf.config.experimental.set_memory_growth(gpu, True)
-# The separate optimizer-level XLA switch must also be disabled.
-tf.config.optimizer.set_jit(False)
-
-from detector.cnn import ConvNN
-print("CNN source:", inspect.getfile(ConvNN))
-tf.keras.utils.set_random_seed(42)
+tf.config.set_soft_device_placement(False)
 with tf.device("/GPU:0"):
-    detector = ConvNN(nI=51, layers=2, units=64, history=50, kernel=3,
-                      optimizer="adam", verbose=0)
-    detector.create_model()
-model = detector.inner
-optimizer = model.optimizer
-optimizer_jit = getattr(optimizer, "jit_compile", False)
-model_jit = getattr(model, "jit_compile", False)
-print("Optimizer:", optimizer.__class__.__name__)
-print("Optimizer JIT:", optimizer_jit)
-print("Model JIT:", model_jit)
-if optimizer_jit or model_jit:
-    raise RuntimeError(
-        "XLA is still enabled. Apply cnn_disable_optimizer_xla.patch "
-        "to the detector/cnn.py file printed above, then resubmit."
-    )
-weight = model.trainable_variables[0]
-if "GPU" not in weight.device.upper():
-    raise RuntimeError("CNN weights are not placed on a GPU: " + weight.device)
-
-# These temporary weights are not saved. The real training starts in a
-# separate Python process with its own seed and independently created CNN.
-rng = np.random.default_rng(42)
-x = rng.normal(size=(8, 50, 51)).astype(np.float32)
-y = rng.normal(size=(8, 51)).astype(np.float32)
-before = weight.numpy().copy()
-iterations_before = int(optimizer.iterations.numpy())
-losses = []
-for step in range(2):
-    with tf.device("/GPU:0"):
-        loss = model.train_on_batch(x, y)
-    loss_values = np.asarray(loss, dtype=np.float64)
-    if not np.isfinite(loss_values).all():
-        raise RuntimeError("Nonfinite preflight training loss.")
-    losses.append(float(loss_values.reshape(-1)[0]))
-iterations_after = int(optimizer.iterations.numpy())
-if iterations_after != iterations_before + 2:
-    raise RuntimeError("The optimizer did not complete two update steps.")
-if not np.isfinite(weight.numpy()).all():
-    raise RuntimeError("Preflight produced nonfinite weights.")
-if np.array_equal(before, weight.numpy()):
-    raise RuntimeError("CNN weights did not change during the training-step check.")
-print("GPU training-step check passed: 2 optimizer updates; weights on", weight.device)
-print("Preflight losses (synthetic data, NOT detection metrics):", losses)
+    product = tf.matmul(tf.ones((32, 32)), tf.ones((32, 32)))
+value = float(product[0, 0].numpy())
+if "GPU" not in product.device or value != 32.0:
+    raise RuntimeError("GPU computation check failed.")
+print("GPU computation check passed:", product.device)
 Path("environment.json").write_text(json.dumps({
     "tensorflow": tf.__version__,
     "numpy": np.__version__,
@@ -167,20 +108,12 @@ Path("environment.json").write_text(json.dumps({
     "scikit_learn": sklearn.__version__,
     "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"),
     "gpu_devices": [gpu.name for gpu in gpus],
-    "tensorflow_build_info": tf.sysconfig.get_build_info(),
-    "cnn_source": inspect.getfile(ConvNN),
-    "optimizer": optimizer.__class__.__name__,
-    "optimizer_jit_compile": bool(optimizer_jit),
-    "model_jit_compile": bool(model_jit),
-    "preflight_optimizer_steps": iterations_after - iterations_before,
-    "preflight_losses_synthetic": losses,
-}, indent=2, default=str) + "\n")
+}, indent=2) + "\n")
 PY
 
 # Up to 10 epochs; the repository's early-stopping callback stays enabled.
 # Window=1 avoids the unresolved larger-window alignment/smoothing behavior.
 # No adversarial perturbations are applied.
-ERROR_LOG="$RUN_DIR/training.log"
 echo "Training CNN and selecting its threshold using the existing repository protocol..."
 "${APPTAINER[@]}" python3 -u "$REPO/main_train.py" \
     CNN SWAT \
@@ -204,7 +137,6 @@ echo "Training CNN and selecting its threshold using the existing repository pro
 # Compute recall explicitly. In the current trainer, a JSON field named
 # "final_recall" actually stores the chosen objective (here F1), not recall.
 # This report is calculated from predictions, not that mislabeled field.
-ERROR_LOG="$RUN_DIR/evaluation.log"
 echo "Evaluating the saved model on the same held-out final 70%..."
 "${APPTAINER[@]}" python3 -u - <<'PY' 2>&1 | tee "$RUN_DIR/evaluation.log"
 import json

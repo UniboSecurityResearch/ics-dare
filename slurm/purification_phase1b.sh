@@ -4,8 +4,8 @@
 # AE seed 7, TUNING split, 512 targets, the defenses calibrated in phase 1_v2
 # (outputs/purification/phase1_v2/calib, reused unchanged).
 #
-#   bash purification_phase1b.sh            # checks the code state, then queues the attacks
-#   bash purification_phase1b.sh --report   # any time: tables of what has finished + archive
+#   bash slurm/purification_phase1b.sh            # checks the code state, then queues the attacks
+#   bash slurm/purification_phase1b.sh --report   # any time: tables of what has finished + archive
 #
 # Why (phase 1_v2, outputs/purification/phase1_v2):
 #  * against a purified detector the attacker could change every row of the 128-row
@@ -132,7 +132,7 @@ if [[ $(awk '{print $1}' "$P/tasks/attacks.txt" | sort | uniq -d | wc -l) -ne 0 
     echo "ERROR: duplicate output folders in the task list"; exit 1
 fi
 ID=$(sbatch --parsable --array=0-$((N - 1))%3 --time=12:00:00 --mail-type=END,FAIL \
-    --export=ALL,TASKS="$REPO/$P/tasks/attacks.txt" purification.sbatch)
+    --export=ALL,TASKS="$REPO/$P/tasks/attacks.txt" slurm/purification.sbatch)
 ID="${ID%%;*}"
 echo "attacks $ID" > "$P/jobs.txt"
-echo "Queued $N attacks (job $ID). Report (also while running): bash purification_phase1b.sh --report"
+echo "Queued $N attacks (job $ID). Report (also while running): bash slurm/purification_phase1b.sh --report"

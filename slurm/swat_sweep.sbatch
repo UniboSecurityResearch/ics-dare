@@ -135,13 +135,13 @@ run topk_r0.10_it200 --attack pgd_topk "${PROTOCOL[@]}" --alpha-relative 0.10 --
 # Longer runs, only on request (not part of the 90-task sweep). Same seeds, so the
 # first 200 iterations of pgd_r0.05_it500 repeat pgd_r0.05_it200. pgd_r0.025 has at
 # range 0.20 the same absolute step as pgd_r0.05 at range 0.10. Used for range 0.20:
-#   sbatch --array=3-87:6%3 --export=ALL,ONLY="pgd_r0.05_it500 pgd_r0.025_it500" swat_sweep.sbatch
+#   sbatch --array=3-87:6%3 --export=ALL,ONLY="pgd_r0.05_it500 pgd_r0.025_it500" slurm/swat_sweep.sbatch
 if [[ -n "${ONLY:-}" ]]; then
     run pgd_r0.05_it500  --attack pgd_mse "${PROTOCOL[@]}" --alpha-relative 0.05  --iterations 500 --random-start --restarts 3
     run pgd_r0.025_it500 --attack pgd_mse "${PROTOCOL[@]}" --alpha-relative 0.025 --iterations 500 --random-start --restarts 3
     # CorrShift as in FEVA-ICS (Algorithm 1): one constant shift per batch of 60 rows,
     # candidate chosen by the number of targets still detected. On request only:
-    #   sbatch --array=0-89%3 --export=ALL,ONLY=corrshift_feva swat_sweep.sbatch
+    #   sbatch --array=0-89%3 --export=ALL,ONLY=corrshift_feva slurm/swat_sweep.sbatch
     run corrshift_feva   --attack corrshift_feva --goal evasion --feva-batch 60 --feva-corr-source attacked --save-series changed
 fi
 run corrshift        --attack corrshift --goal evasion --corrshift-eligible --corrshift-rounds 30 --corrshift-step-relative 0.10 --save-series changed

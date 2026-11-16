@@ -9,12 +9,12 @@
 # The values chosen in phase 1b are REQUIRED (no defaults, so phase 2 cannot run with
 # values that were not chosen):
 #   T_STARS="<t* ...>" STEPS=<K> EOT=<samples> ITERS=<PGD iterations> \
-#   ALPHA=<step / budget> MODIFIABLE=<detector|window> bash purification_phase2.sh
-#   ... bash purification_phase2.sh --plan     # writes and counts the tasks, queues nothing
-#   ... bash purification_phase2.sh --requeue-attacks   # after the calibrations: cancel the
+#   ALPHA=<step / budget> MODIFIABLE=<detector|window> bash slurm/purification_phase2.sh
+#   ... bash slurm/purification_phase2.sh --plan     # writes and counts the tasks, queues nothing
+#   ... bash slurm/purification_phase2.sh --requeue-attacks   # after the calibrations: cancel the
 #        queued attack array, rewrite tasks/attacks.txt with this version of the script
 #        (the old file is kept as attacks.txt.v<N>) and queue it again (not on hold)
-#   bash purification_phase2.sh --report       # any time: tables of what has finished + archive
+#   bash slurm/purification_phase2.sh --report       # any time: tables of what has finished + archive
 # Optional: BUDGETS (default "0.05 0.10 0.02"; the FIRST is the main budget), BLOCK
 # (default 64: the targets of every attack are one block of BLOCK consecutive rows from
 # the middle of EVERY run of the requested kind -- every attack for evasion, every normal
@@ -310,9 +310,9 @@ if [[ "$MODE" == "--requeue-attacks" ]]; then
     echo "requeue v$V, commit $(git rev-parse --short HEAD), $(date -Is); $CFG" >> "$P2/commit.txt"
     scancel "$OLDA" && echo "cancelled the previous attack array $OLDA (task file kept as attacks.txt.v$V)"
     A=$(sbatch --parsable --array=0-$((N - 1))%3 --time=12:00:00 --mail-type=END,FAIL \
-        --export=ALL,TASKS="$REPO/$TD/attacks.txt" purification.sbatch); A="${A%%;*}"
+        --export=ALL,TASKS="$REPO/$TD/attacks.txt" slurm/purification.sbatch); A="${A%%;*}"
     echo "attacks_v$((V + 1)) $A" >> "$P2/jobs.txt"
-    echo "Queued $N attacks (job $A). Report (also while running): bash purification_phase2.sh --report"
+    echo "Queued $N attacks (job $A). Report (also while running): bash slurm/purification_phase2.sh --report"
     echo "To drop a priority block later: scancel ${A}_[<first>-<last>] with the indices above."
     exit 0
 fi
@@ -320,18 +320,18 @@ fi
 echo "commit $(git rev-parse --short HEAD), $(date -Is); $CFG HOLD=$HOLD" > "$P2/commit.txt"
 sub() { local id; id=$(sbatch --parsable "$@"); echo "${id%%;*}"; }
 J0=$(sub --array=0-$(( $(wc -l < "$TD/p0.txt") - 1 ))%3 --time=04:00:00 --mail-type=END,FAIL \
-    --export=ALL,TASKS="$REPO/$TD/p0.txt" purification.sbatch)
+    --export=ALL,TASKS="$REPO/$TD/p0.txt" slurm/purification.sbatch)
 echo "p0 $J0" > "$P2/jobs.txt"
 C=$(sub --array=0-$((NCAL - 1))%3 --time=08:00:00 --mail-type=FAIL \
-    --export=ALL,TASKS="$REPO/$TD/calib.txt" purification.sbatch)
+    --export=ALL,TASKS="$REPO/$TD/calib.txt" slurm/purification.sbatch)
 echo "calib $C" >> "$P2/jobs.txt"
 H=(); (( HOLD )) && H=(--hold)
 A=$(sub "${H[@]}" --array=0-$((N - 1))%3 --time=12:00:00 --mail-type=END,FAIL \
-    --dependency=afterany:"$C" --export=ALL,TASKS="$REPO/$TD/attacks.txt" purification.sbatch)
+    --dependency=afterany:"$C" --export=ALL,TASKS="$REPO/$TD/attacks.txt" slurm/purification.sbatch)
 echo "attacks $A" >> "$P2/jobs.txt"
 echo "Queued: diagnostic p0 (job $J0), calibrations (job $C), $N attacks (job $A, after the calibrations)."
 if (( HOLD )); then
-    echo "The attacks are ON HOLD. When p0 has finished: bash purification_phase2.sh --report,"
+    echo "The attacks are ON HOLD. When p0 has finished: bash slurm/purification_phase2.sh --report,"
     echo "send the archive for the check, then:  scontrol release $A"
 fi
 echo "To drop a priority block later: scancel ${A}_[<first>-<last>] with the indices above."

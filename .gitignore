@@ -130,7 +130,6 @@ dmypy.json
 
 .claude/
 sip.sbatch
-=======
 # Trained models / checkpoints
 models/BATADAL_scaler.pkl
 models/cnn/
@@ -172,3 +171,10 @@ models/SWAT_scaler.pkl
 # Diffusion purification: trained noise predictors and local scratch copies
 models/diffusion_*/
 scratch_models/
+
+# Archivio dei modelli addestrati (si estrae in models/, non va in git)
+models.zip
+
+# Documenti di lavoro e archivi di risultati (non sono codice)
+*.docx
+*.tgz

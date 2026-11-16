@@ -7,11 +7,11 @@
 # mean objective raised the mean score while the share of targets flagged stayed flat.
 # Reuses the phase-2 calibrations and settings; outputs go into the same tree
 # (outputs/purification/phase2/<detector>/range<B>/t<t*>/<label>/false_alarm), so
-# purification_phase2.sh --report includes them.
+# slurm/purification_phase2.sh --report includes them.
 #
-#   bash purification_phase2_margin.sh --plan   # writes and counts the tasks, queues nothing
-#   bash purification_phase2_margin.sh          # queues them (after the phase-2 attacks)
-#   bash purification_phase2.sh --report        # tables + archive, as for phase 2
+#   bash slurm/purification_phase2_margin.sh --plan   # writes and counts the tasks, queues nothing
+#   bash slurm/purification_phase2_margin.sh          # queues them (after the phase-2 attacks)
+#   bash slurm/purification_phase2.sh --report        # tables + archive, as for phase 2
 #
 # Blocks, in order of priority (an array, so a block can be dropped with scancel):
 #   M1  margin objective (kappa = MARGIN), all 18 detectors, t* = 0 and T_STARS -> B (false alarm)
@@ -115,8 +115,8 @@ sed 's/^/  /' "$PR_FILE"
 if [[ "$MODE" == "--plan" ]]; then echo "plan only, nothing queued; task file $TF_FILE"; exit 0; fi
 
 A=$(sbatch --parsable --array=0-$((N - 1))%3 --time=12:00:00 --mail-type=END,FAIL \
-    --export=ALL,TASKS="$REPO/$TF_FILE" purification.sbatch); A="${A%%;*}"
+    --export=ALL,TASKS="$REPO/$TF_FILE" slurm/purification.sbatch); A="${A%%;*}"
 echo "margin $A" >> "$P2/jobs.txt"
 echo "margin runs, commit $(git rev-parse --short HEAD), $(date -Is); $CFG" >> "$P2/commit.txt"
-echo "Queued $N attacks (job $A). Report (also while running): bash purification_phase2.sh --report"
+echo "Queued $N attacks (job $A). Report (also while running): bash slurm/purification_phase2.sh --report"
 echo "To drop a block: scancel ${A}_[<first>-<last>] with the indices above."

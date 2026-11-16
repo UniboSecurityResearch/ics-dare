@@ -1,8 +1,8 @@
 #!/bin/bash
 # Conclusive round of experiments (October 2026). Run on the login node, from
 # anywhere:
-#   bash final_round.sh            # checks the code state, then queues every job
-#   bash final_round.sh --report   # when all jobs are done: tables + one archive
+#   bash slurm/final_round.sh            # checks the code state, then queues every job
+#   bash slurm/final_round.sh --report   # when all jobs are done: tables + one archive
 #
 # Jobs queued (partition l40s, at most 3 running at a time for the user):
 #   1. retune  task 0     threshold/window choice on a wider grid, AE seed 7 only:
@@ -67,16 +67,16 @@ submit() {  # $1 = label, rest = sbatch arguments; prints the job id
     echo "$id"
 }
 
-RT0=$(submit retune_check     --array=0 retune_thresholds.sbatch)
-RT=$(submit  retune_rest      --array=1-17%3 --dependency=afterok:"$RT0" --kill-on-invalid-dep=yes retune_thresholds.sbatch)
-PA=$(submit  per_attack       per_attack_chrono.sbatch)
-F01=$(submit feva_0.01        --array=0-84:6%3 --export=ALL,ONLY=corrshift_feva,RANGE_FRACTION=0.01 swat_sweep.sbatch)
-LIN=$(submit lin_sweep        --array=0-17%3 --export=ALL,SWEEP_MODELS=lin swat_sweep.sbatch)
-LF=$(submit  lin_feva         --array=0-17%3 --dependency=afterany:"$LIN" --export=ALL,SWEEP_MODELS=lin,ONLY=corrshift_feva swat_sweep.sbatch)
-LF01=$(submit lin_feva_0.01   --array=0,6,12 --dependency=afterany:"$LIN" --export=ALL,SWEEP_MODELS=lin,ONLY=corrshift_feva,RANGE_FRACTION=0.01 swat_sweep.sbatch)
-LL=$(submit  lin_long_0.20    --array=3,9,15 --dependency=afterany:"$LIN" --export=ALL,SWEEP_MODELS=lin,ONLY="pgd_r0.05_it500 pgd_r0.025_it500" swat_sweep.sbatch)
+RT0=$(submit retune_check     --array=0 slurm/retune_thresholds.sbatch)
+RT=$(submit  retune_rest      --array=1-17%3 --dependency=afterok:"$RT0" --kill-on-invalid-dep=yes slurm/retune_thresholds.sbatch)
+PA=$(submit  per_attack       slurm/per_attack_chrono.sbatch)
+F01=$(submit feva_0.01        --array=0-84:6%3 --export=ALL,ONLY=corrshift_feva,RANGE_FRACTION=0.01 slurm/swat_sweep.sbatch)
+LIN=$(submit lin_sweep        --array=0-17%3 --export=ALL,SWEEP_MODELS=lin slurm/swat_sweep.sbatch)
+LF=$(submit  lin_feva         --array=0-17%3 --dependency=afterany:"$LIN" --export=ALL,SWEEP_MODELS=lin,ONLY=corrshift_feva slurm/swat_sweep.sbatch)
+LF01=$(submit lin_feva_0.01   --array=0,6,12 --dependency=afterany:"$LIN" --export=ALL,SWEEP_MODELS=lin,ONLY=corrshift_feva,RANGE_FRACTION=0.01 slurm/swat_sweep.sbatch)
+LL=$(submit  lin_long_0.20    --array=3,9,15 --dependency=afterany:"$LIN" --export=ALL,SWEEP_MODELS=lin,ONLY="pgd_r0.05_it500 pgd_r0.025_it500" slurm/swat_sweep.sbatch)
 
 echo
 echo "All jobs queued; ids in $OUT/jobs.txt. Follow them with:"
 echo "  squeue -u $USER -o \"%.18i %.9T %.10M %.14R %j\""
-echo "When the queue is empty: bash final_round.sh --report"
+echo "When the queue is empty: bash slurm/final_round.sh --report"
