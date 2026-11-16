@@ -1,0 +1,43 @@
+# Hyperparameter search of the SWAT-CLEAN detectors: one configuration per line,
+#   <tag> <MODEL> <main_train.py model arguments...>
+# Lines starting with # and empty lines are ignored. "(ref)" marks the configuration of
+# the reference detectors (models/swatchrono_*). The run is search_<tag>_s<seed>.
+# AE: layers, compression factor
+ae_l3_cf2.0   AE --ae_model_params_layers 3 --ae_model_params_cf 2.0
+ae_l3_cf3.0   AE --ae_model_params_layers 3 --ae_model_params_cf 3.0
+ae_l5_cf2.0   AE --ae_model_params_layers 5 --ae_model_params_cf 2.0
+ae_l5_cf2.5   AE --ae_model_params_layers 5 --ae_model_params_cf 2.5
+ae_l5_cf3.0   AE --ae_model_params_layers 5 --ae_model_params_cf 3.0
+ae_l5_cf4.0   AE --ae_model_params_layers 5 --ae_model_params_cf 4.0
+ae_l7_cf3.0   AE --ae_model_params_layers 7 --ae_model_params_cf 3.0
+# CNN: layers, units, history (kernel 3)
+cnn_l2_u64_h50     CNN --cnn_model_params_layers 2 --cnn_model_params_units 64  --cnn_model_params_history 50  --cnn_model_params_kernel 3
+cnn_l2_u128_h100   CNN --cnn_model_params_layers 2 --cnn_model_params_units 128 --cnn_model_params_history 100 --cnn_model_params_kernel 3
+cnn_l3_u64_h100    CNN --cnn_model_params_layers 3 --cnn_model_params_units 64  --cnn_model_params_history 100 --cnn_model_params_kernel 3
+cnn_l3_u128_h50    CNN --cnn_model_params_layers 3 --cnn_model_params_units 128 --cnn_model_params_history 50  --cnn_model_params_kernel 3
+cnn_l3_u128_h100   CNN --cnn_model_params_layers 3 --cnn_model_params_units 128 --cnn_model_params_history 100 --cnn_model_params_kernel 3
+cnn_l3_u256_h100   CNN --cnn_model_params_layers 3 --cnn_model_params_units 256 --cnn_model_params_history 100 --cnn_model_params_kernel 3
+cnn_l4_u128_h100   CNN --cnn_model_params_layers 4 --cnn_model_params_units 128 --cnn_model_params_history 100 --cnn_model_params_kernel 3
+cnn_l3_u128_h200   CNN --cnn_model_params_layers 3 --cnn_model_params_units 128 --cnn_model_params_history 200 --cnn_model_params_kernel 3
+# DNN: layers, units, history
+dnn_l2_u64_h50     DNN --dnn_model_params_layers 2 --dnn_model_params_units 64  --dnn_model_params_history 50
+dnn_l2_u128_h50    DNN --dnn_model_params_layers 2 --dnn_model_params_units 128 --dnn_model_params_history 50
+dnn_l4_u64_h50     DNN --dnn_model_params_layers 4 --dnn_model_params_units 64  --dnn_model_params_history 50
+dnn_l4_u128_h50    DNN --dnn_model_params_layers 4 --dnn_model_params_units 128 --dnn_model_params_history 50
+dnn_l4_u256_h50    DNN --dnn_model_params_layers 4 --dnn_model_params_units 256 --dnn_model_params_history 50
+dnn_l4_u64_h100    DNN --dnn_model_params_layers 4 --dnn_model_params_units 64  --dnn_model_params_history 100
+dnn_l4_u128_h100   DNN --dnn_model_params_layers 4 --dnn_model_params_units 128 --dnn_model_params_history 100
+# GRU: layers, units, history (loss MAE; the last one MSE, the loss the score uses)
+gru_l1_u128_h50    GRU --gru_model_params_layers 1 --gru_model_params_units 128 --gru_model_params_history 50
+gru_l1_u256_h100   GRU --gru_model_params_layers 1 --gru_model_params_units 256 --gru_model_params_history 100
+gru_l2_u128_h100   GRU --gru_model_params_layers 2 --gru_model_params_units 128 --gru_model_params_history 100
+gru_l2_u256_h50    GRU --gru_model_params_layers 2 --gru_model_params_units 256 --gru_model_params_history 50
+gru_l2_u256_h100   GRU --gru_model_params_layers 2 --gru_model_params_units 256 --gru_model_params_history 100
+gru_l2_u256_h100_mse GRU --gru_model_params_layers 2 --gru_model_params_units 256 --gru_model_params_history 100 --gru_model_params_loss mse
+# LSTM: layers, units, history
+lstm_l1_u128_h50   LSTM --lstm_model_params_layers 1 --lstm_model_params_units 128 --lstm_model_params_history 50
+lstm_l1_u128_h100  LSTM --lstm_model_params_layers 1 --lstm_model_params_units 128 --lstm_model_params_history 100
+lstm_l1_u256_h50   LSTM --lstm_model_params_layers 1 --lstm_model_params_units 256 --lstm_model_params_history 50
+lstm_l2_u128_h50   LSTM --lstm_model_params_layers 2 --lstm_model_params_units 128 --lstm_model_params_history 50
+lstm_l2_u128_h100  LSTM --lstm_model_params_layers 2 --lstm_model_params_units 128 --lstm_model_params_history 100
+lstm_l2_u256_h100  LSTM --lstm_model_params_layers 2 --lstm_model_params_units 256 --lstm_model_params_history 100

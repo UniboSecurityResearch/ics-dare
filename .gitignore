@@ -184,3 +184,7 @@ models.zip
 /*.doc
 /Guida*
 /Piano*
+
+# Detector della ricerca di iperparametri e riaddestramenti (restano locali)
+models/search_*/
+models/swatshuf_*/

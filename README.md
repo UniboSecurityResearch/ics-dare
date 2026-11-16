@@ -22,6 +22,7 @@ and diffusion-based and other purification methods.
 Other scripts in the root: `retune_thresholds.py` (threshold/window on a wider grid, also
 the reproduction check of a trained detector), `per_attack_detection.py` (detection of
 each labelled attack), `sweep_analysis.py` (tables of the evasion sweep),
+`model_search_summary.py` (table of the trained detectors, for the hyperparameter search),
 `main_train_diffusion.py` / `main_train_purifier.py` (models used by the purifiers),
 `purification_report.py` / `purification_per_target.py` (tables of the purification
 experiments), `main_data_cleaning.py` (the Kolmogorov-Smirnov test behind the `*-CLEAN`
