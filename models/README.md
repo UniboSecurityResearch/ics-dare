@@ -16,3 +16,15 @@
 -->
 
 There is nothing in this directory due to .gitignore, but all scripts will write/read model metadata to this location.
+## Reference detectors (in the repository)
+
+`swatchrono_<arch>_s<seed>/`: the 18 detectors used by the attack and purification
+experiments (AE, CNN, DNN, GRU, LSTM, LIN x training seeds 7, 21, 42), trained on
+SWAT-CLEAN with the chronological split by `slurm/swat_chrono_seeds.sbatch`. Each folder
+holds the Keras model (`.h5`) and its training record (`.json`: `best_theta`,
+`best_window`, `threshold_percentile`, `final_f1`). `SWAT-CLEAN_scaler.pkl` is the scaler
+they were trained with.
+
+Do not overwrite them: a retrained model goes to a folder with another name.
+`main_train.py` rewrites the scaler file; with the same data the content is the same, so
+a difference shown by `git status` after a training run means the data differ.
