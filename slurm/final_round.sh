@@ -15,7 +15,7 @@
 #   7. linear model: 500-iteration PGD at range 0.20 (after step 5), as for the others
 # Nothing already computed is overwritten: every job writes new folders.
 set -euo pipefail
-REPO=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
+REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"   # the repository this script is in
 cd "$REPO"
 OUT="$REPO/outputs/final_round"
 

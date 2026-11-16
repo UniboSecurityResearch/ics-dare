@@ -9,8 +9,6 @@
 #SBATCH --array=0-17%3
 #SBATCH --time=03:00:00
 #SBATCH --mail-type=ALL,ARRAY_TASKS
-#SBATCH --mail-user=dhyana.schirra@studio.unibo.it
-#SBATCH --chdir=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
 #SBATCH --output=slurm.swat_chrono.%A_%a.out
 #SBATCH --error=slurm.swat_chrono.%A_%a.err
 
@@ -20,7 +18,7 @@
 
 set -euo pipefail
 
-REPO=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
+REPO="${REPO:-${SLURM_SUBMIT_DIR:-$PWD}}"   # the folder sbatch was called from: the repository root
 IMAGE="$REPO/sip.sif"
 
 MODELS=(CNN AE DNN GRU LSTM LIN)

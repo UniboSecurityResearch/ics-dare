@@ -28,7 +28,7 @@
 # Settings (defaults = phase 2): T_STARS="5 20 50" SENSORS_T_STARS="20 50" EOT=5 ITERS=200
 # ALPHA=0.10 BUDGET=0.05 BLOCK=64 THETA_FACTORS="2 3 5" RANGE_START=21600
 set -euo pipefail
-REPO="${REPO:-/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection}"
+REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"   # the repository this script is in
 cd "$REPO"
 P2=outputs/purification/phase2
 DIFF=models/diffusion_swat_v1

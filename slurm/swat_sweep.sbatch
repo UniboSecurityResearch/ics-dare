@@ -9,8 +9,6 @@
 #SBATCH --array=0-89%3
 #SBATCH --time=12:00:00
 #SBATCH --mail-type=ALL,ARRAY_TASKS
-#SBATCH --mail-user=dhyana.schirra@studio.unibo.it
-#SBATCH --chdir=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
 #SBATCH --output=slurm.swat_sweep.%A_%a.out
 #SBATCH --error=slurm.swat_sweep.%A_%a.err
 
@@ -31,7 +29,7 @@
 # full-eps move on all target rows, which never lowered the score: 0 changed cells).
 
 set -euo pipefail
-REPO=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
+REPO="${REPO:-${SLURM_SUBMIT_DIR:-$PWD}}"   # the folder sbatch was called from: the repository root
 IMAGE="$REPO/sip.sif"
 
 # SWEEP_MODELS (optional) replaces the model list, e.g. SWEEP_MODELS=lin gives

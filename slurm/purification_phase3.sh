@@ -28,7 +28,7 @@
 # WB_ITERS=50 BLOCK=64 CAL_DRAWS=0; purifiers and levels in PURIFIERS below.
 set -euo pipefail
 export LC_ALL=C
-REPO="${REPO:-/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection}"
+REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"   # the repository this script is in
 cd "$REPO"
 P3=outputs/purification/phase3
 DIFF=models/diffusion_swat_v1

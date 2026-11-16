@@ -30,7 +30,7 @@
 #      surrogate 2 / 5 steps, BPDA, blind; BPDA and blind also for false alarm
 #  P5  budgets 0.02 and 0.10 as P1, t* = 0, 10, 20, 50
 set -euo pipefail
-REPO=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
+REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"   # the repository this script is in
 cd "$REPO"
 P=outputs/purification/phase1b
 CAL=outputs/purification/phase1_v2/calib/k10_ddpm

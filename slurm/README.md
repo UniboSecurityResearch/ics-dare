@@ -1,0 +1,39 @@
+# Cluster scripts
+
+Everything here is submitted **from the repository root** on the login node. The scripts
+contain no user-specific path: a batch script uses the folder `sbatch` was called from
+(`SLURM_SUBMIT_DIR`), a launcher the repository it is in; `REPO=<path>` overrides both.
+The container image `sip.sif` is expected in the repository root:
+
+```sh
+apptainer pull sip.sif docker://gionceschelli/diva_rl:latest
+```
+
+## Before the first job
+
+Partition, time limit and QoS depend on the account. Check what yours may use
+(`sinfo`, `sacctmgr show assoc user=$USER`) and adapt the `#SBATCH --partition` and
+`#SBATCH --time` lines of the script (add `#SBATCH --qos=...` if needed), or pass them on
+the command line, which takes precedence:
+
+```sh
+sbatch --partition=<p> --qos=<q> --time=08:00:00 --mail-user=<address> slurm/<script>.sbatch
+```
+
+Without `--mail-user`, Slurm sends the notifications to the submitting user.
+
+## Scripts
+
+| Script | What it does |
+|---|---|
+| `swat_chrono_seeds.sbatch` | trains the 18 reference detectors (`models/swatchrono_<arch>_s<seed>`) |
+| `retune_thresholds.sbatch` | re-chooses threshold and window of each detector; must reproduce the stored values |
+| `per_attack_chrono.sbatch` | per-attack detection of the 18 detectors, no attacker |
+| `swat_sweep.sbatch` | evasion sweep: 15 detectors x 6 budgets (array 0-89); `SWEEP_MODELS=lin` for the linear model |
+| `final_round.sh` | launcher: retune, per-attack detection, CorrShift FEVA, linear model |
+| `purification.sbatch` | generic worker: one line of a task file per array element |
+| `purification_phase1.sh`, `_phase1b.sh`, `_phase2.sh`, `_phase2_margin.sh`, `_followup.sh`, `_phase3.sh` | launchers of the purification phases: `--plan` (write and count the tasks, queue nothing), no argument (queue), `--report` (tables and archive) |
+| `archive/` | scripts of earlier attempts, kept as history; not maintained |
+
+The purification launchers refuse to queue when tracked files have uncommitted changes
+or `HEAD` is not `origin/main`: every result folder records the commit that produced it.

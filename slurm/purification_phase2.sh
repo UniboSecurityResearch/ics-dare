@@ -52,7 +52,7 @@
 #       (do the conclusions depend on the block length?)
 #   P7  the other budgets, all 18 detectors, same arms as P1           -> B (budget curve)
 set -euo pipefail
-REPO="${REPO:-/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection}"
+REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"   # the repository this script is in
 cd "$REPO"
 P2=outputs/purification/phase2
 DIFF=models/diffusion_swat_v1

@@ -9,8 +9,6 @@
 #SBATCH --array=0-17%3
 #SBATCH --time=02:00:00
 #SBATCH --mail-type=ALL,ARRAY_TASKS
-#SBATCH --mail-user=dhyana.schirra@studio.unibo.it
-#SBATCH --chdir=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
 #SBATCH --output=slurm.retune.%A_%a.out
 #SBATCH --error=slurm.retune.%A_%a.err
 
@@ -22,7 +20,7 @@
 # table: python3 retune_thresholds.py --summary
 
 set -euo pipefail
-REPO=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
+REPO="${REPO:-${SLURM_SUBMIT_DIR:-$PWD}}"   # the folder sbatch was called from: the repository root
 IMAGE="$REPO/sip.sif"
 RUNS=()
 for SEED in 7 21 42; do

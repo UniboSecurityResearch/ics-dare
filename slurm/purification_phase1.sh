@@ -37,7 +37,7 @@
 # Nothing is overwritten: every task writes its own folder under
 # outputs/purification/phase1_v2 and is skipped if its DONE marker exists.
 set -euo pipefail
-REPO=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
+REPO="${REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"   # the repository this script is in
 cd "$REPO"
 P1=outputs/purification/phase1_v2
 DIFF=models/diffusion_swat_v1

@@ -8,8 +8,6 @@
 #SBATCH --gres=gpu:l40s:1
 #SBATCH --time=12:00:00
 #SBATCH --mail-type=FAIL
-#SBATCH --mail-user=dhyana.schirra@studio.unibo.it
-#SBATCH --chdir=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
 #SBATCH --output=slurm.purif.%A_%a.out
 #SBATCH --error=slurm.purif.%A_%a.err
 
@@ -21,7 +19,7 @@
 # has DONE is skipped, so a failed array can be resubmitted as it is.
 
 set -euo pipefail
-REPO=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
+REPO="${REPO:-${SLURM_SUBMIT_DIR:-$PWD}}"   # the folder sbatch was called from: the repository root
 IMAGE="$REPO/sip.sif"
 : "${TASKS:?TASKS=<task file> is required}"
 LINE=$(sed -n "$((SLURM_ARRAY_TASK_ID + 1))p" "$TASKS")

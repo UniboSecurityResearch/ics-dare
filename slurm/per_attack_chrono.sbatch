@@ -8,8 +8,6 @@
 #SBATCH --gres=gpu:l40s:1
 #SBATCH --time=04:00:00
 #SBATCH --mail-type=ALL
-#SBATCH --mail-user=dhyana.schirra@studio.unibo.it
-#SBATCH --chdir=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
 #SBATCH --output=slurm.per_attack_chrono.%j.out
 #SBATCH --error=slurm.per_attack_chrono.%j.err
 
@@ -20,7 +18,7 @@
 # Results: outputs/per_attack_chrono/<run>.csv, summary_final.csv, summary.txt.
 
 set -euo pipefail
-REPO=/scratch.hpc/dhyana.schirra/tesi/ics-anomaly-detection
+REPO="${REPO:-${SLURM_SUBMIT_DIR:-$PWD}}"   # the folder sbatch was called from: the repository root
 OUT="$REPO/outputs/per_attack_chrono"
 mkdir -p "$OUT"
 git -C "$REPO" rev-parse HEAD > "$OUT/git_commit.txt"
