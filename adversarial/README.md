@@ -96,7 +96,11 @@ python main_adversarial.py \
 ```
 
 **Sequence** models require `--history <training-value>` (from the model name, e.g.
-`CNN-…-hist200` → `--history 200`; GRU/LSTM default 100) and `--target-offset 1`.
+`CNN-…-hist200` → `--history 200`; GRU/LSTM default 100; LIN `--history 1`). `--target-offset`
+defaults to `0`, the alignment of `main_train.py` (`X[i-h:i] -> X[i]`); pass `1` only for
+models trained with the original repository (`X[i-h:i] -> X[i+1]`). θ and `w` are the
+`best_theta` / `best_window` stored in the model `.json` by `main_train.py`
+(`main_eval.py` still uses the original shuffled split and does not reproduce them).
 
 ## Full benchmark + aggregation
 

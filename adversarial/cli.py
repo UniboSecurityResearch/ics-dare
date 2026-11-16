@@ -45,10 +45,12 @@ def parse_args() -> argparse.Namespace:
         "--target-offset",
         type=int,
         choices=[0, 1],
-        default=1,
+        default=0,
         help=(
-            "Repository-compatible alignment: history X[i-h:i] and target X[i+1]. "
-            "Use 0 only for a locally trained history X[i-h:i] -> X[i] model."
+            "0 (default): history X[i-h:i] -> target X[i], the alignment of every model "
+            "trained by this repository's main_train.py (utils.reconstruction_errors_by_idxs; "
+            "LIN is X[i-1] -> X[i]). 1: the original pwwl repository's alignment "
+            "(target X[i+1]), only for models trained with it."
         ),
     )
     io.add_argument("--output-dir", default="outputs/adversarial_suite")
@@ -264,9 +266,9 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help=(
             "Recompute theta internally as np.quantile(validation_instance_errors, p), "
-            "reproducing main_eval.py on the SAME validation split (AE: "
-            "train_test_split(Xfull,test_size=0.2,random_state=42,shuffle=True); "
-            "sequence: the arange(history,len-1) index split). Accepts 0.95 or 95. "
+            "reproducing main_train.py on its chronological validation split (AE: the last "
+            "20% of the training rows; sequence: utils.train_val_history_idx_split). "
+            "Accepts 0.95 or 95. "
             "See --instance-threshold-ref to select the benign reference set."
         ),
     )
@@ -452,6 +454,10 @@ def parse_args() -> argparse.Namespace:
         parser.error("--start requires --end")
     if args.end is not None and args.start is None:
         parser.error("--end requires --start")
+    if args.model_type == "LIN" and args.target_offset != 0:
+        parser.error("LIN is one-step (X[i-1] -> X[i]): use --history 1 --target-offset 0")
+    if args.alpha_relative is not None and args.alpha_relative <= 0:
+        parser.error("--alpha-relative must be positive")
     if args.model_type in SEQUENCE_MODELS and (args.history is None or args.history <= 0):
         parser.error("--history must be a positive integer for CNN/DNN/GRU/LSTM (1 for LIN)")
     if args.epsilon < 0 or args.alpha < 0:

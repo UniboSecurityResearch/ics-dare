@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import argparse
 
-POINT_MODELS = ("AE", "DNN")
-SEQUENCE_MODELS = ("CNN", "GRU", "LSTM")
+from adversarial.constants import POINT_MODELS as _POINT, SEQUENCE_MODELS as _SEQUENCE
+
+# the families of the attack suite: DNN and LIN are forecasters, not point models
+POINT_MODELS = tuple(sorted(_POINT))
+SEQUENCE_MODELS = tuple(sorted(_SEQUENCE))
 
 
 def parse_args(argv=None) -> argparse.Namespace:
@@ -22,8 +25,10 @@ def parse_args(argv=None) -> argparse.Namespace:
                    choices=["BATADAL", "SWAT", "SWAT-CLEAN", "WADI", "WADI-CLEAN"])
     g.add_argument("--model-type", required=True, choices=sorted(POINT_MODELS + SEQUENCE_MODELS))
     g.add_argument("--model-path", required=True, help="Victim detector (Keras .h5/SavedModel).")
-    g.add_argument("--history", type=int, default=None, help="History for CNN/GRU/LSTM.")
-    g.add_argument("--target-offset", type=int, choices=[0, 1], default=1)
+    g.add_argument("--history", type=int, default=None, help="History for CNN/DNN/GRU/LSTM (1 for LIN).")
+    g.add_argument("--target-offset", type=int, choices=[0, 1], default=0,
+                   help="0: history X[i-h:i] -> X[i], the models trained by main_train.py; "
+                        "1: the original repository's alignment (target X[i+1])")
     g.add_argument("--prediction-batch-size", type=int, default=4096)
     g.add_argument("--seed", type=int, default=42)
     g.add_argument("--output-dir", default="outputs/concealment")

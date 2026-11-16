@@ -18,15 +18,15 @@ def project_numpy(
 ) -> np.ndarray:
     lower = x_original - epsilon[None, :]
     upper = x_original + epsilon[None, :]
+    # The domain bound is relaxed to the clean value where that value already lies
+    # outside the training range (attack rows often do): the box always contains
+    # the clean point, so the projection never moves a cell by more than epsilon
+    # and never forces a change. Same rule as build_tf_bounds.
     if lower_domain is not None:
-        lower = np.maximum(lower, lower_domain[None, :])
+        lower = np.maximum(lower, np.minimum(lower_domain[None, :], x_original))
     if upper_domain is not None:
-        upper = np.minimum(upper, upper_domain[None, :])
-    # Apply the domain bound first and the epsilon box last, exactly like
-    # tf.clip_by_value in the white-box loop (min with upper, then max with
-    # lower). np.clip returned `upper` when a clean value already lay outside
-    # the training range (lower > upper), moving it by far more than epsilon.
-    clipped = np.maximum(np.minimum(x_candidate, upper), lower)
+        upper = np.minimum(upper, np.maximum(upper_domain[None, :], x_original))
+    clipped = np.clip(x_candidate, lower, upper)
     return x_original + (clipped - x_original) * modification_mask
 
 
@@ -39,13 +39,17 @@ def build_tf_bounds(
     eps = tf.convert_to_tensor(epsilon, dtype=tf.float32)[tf.newaxis, :]
     lower = x0 - eps
     upper = x0 + eps
+    # Domain bound relaxed to the clean value where it is already outside the
+    # training range, so lower <= x0 <= upper always holds (see project_numpy).
     if lower_domain is not None:
         lower = tf.maximum(
-            lower, tf.convert_to_tensor(lower_domain, tf.float32)[tf.newaxis, :]
+            lower,
+            tf.minimum(tf.convert_to_tensor(lower_domain, tf.float32)[tf.newaxis, :], x0),
         )
     if upper_domain is not None:
         upper = tf.minimum(
-            upper, tf.convert_to_tensor(upper_domain, tf.float32)[tf.newaxis, :]
+            upper,
+            tf.maximum(tf.convert_to_tensor(upper_domain, tf.float32)[tf.newaxis, :], x0),
         )
     return eps, lower, upper
 

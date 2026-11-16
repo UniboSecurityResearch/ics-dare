@@ -112,11 +112,11 @@ def _sequence_errors_by_lead(
     target_offset: int = 1,
     one_step: bool = False,
 ) -> np.ndarray:
-    """Squared per-feature errors for a sequence model. With target_offset=1 this
-    replicates utils.reconstruction_errors_by_idxs (utils.py:61-90) exactly (input
-    X[lead-history:lead], target X[lead+1]); a different offset keeps the theta error
-    definition consistent with the detection path (target X[lead+offset]). Kept in
-    float64 to match main_eval.py's float64 training matrix."""
+    """Squared per-feature errors for a sequence model: input X[lead-history:lead],
+    target X[lead+target_offset]. With target_offset=0 this is
+    utils.reconstruction_errors_by_idxs (target X[lead]), the alignment of the models
+    trained here; 1 is the original repository's (target X[lead+1]). Kept in float64
+    like main_train.py's training matrix."""
     leads = np.asarray(leads, dtype=np.int64)
     errors = np.empty((len(leads), x_full.shape[1]), dtype=np.float64)
     for start in range(0, len(leads), batch_size):
@@ -140,37 +140,34 @@ def reproduce_validation_theta(
     percentile_fraction: float,
     x_full: Optional[np.ndarray] = None,
 ) -> Tuple[float, np.ndarray]:
-    """Recompute theta EXACTLY as main_eval.py does, on the same benign validation
-    split of the training data.
+    """Recompute theta as main_train.py does, on the same benign validation part of
+    the training file (chronological since commit bb59dd4; the original repository's
+    main_eval.py used a shuffled split, which for the models trained here would put
+    ~80% of TRAINING rows into "validation" and give a lower theta).
 
-    Reproduces (main_eval.py):
-      * AE / point models (main_eval.py:293-299):
+    Reproduces (main_train.py, retune_thresholds.py, purification/calibration.py):
+      * AE / point models:
           _, Xval, _, _ = train_test_split(Xfull, Xfull, test_size=0.2,
-                                           random_state=42, shuffle=True)
-          val_errors = (predict(Xval) - Xval) ** 2
-          theta = np.quantile(val_errors.mean(axis=1), percentile)
-      * Sequence models (main_eval.py:287-289):
-          all_idxs = np.arange(history, len(Xfull) - 1)
-          _, val_idxs, _, _ = train_test_split(all_idxs, all_idxs, test_size=0.2,
-                                               random_state=42, shuffle=True)
-          val_errors = reconstruction_errors_by_idxs(model, Xfull, val_idxs, history)
-          theta = np.quantile(val_errors.mean(axis=1), percentile)
+                                           random_state=42, shuffle=False)
+          theta = np.quantile(((predict(Xval) - Xval) ** 2).mean(axis=1), percentile)
+      * Sequence models:
+          _, val_idxs = utils.train_val_history_idx_split(Xfull, history, shuffle=False)
+          errors: input X[idx-history:idx], target X[idx + target_offset]
+          (LIN, one-step: the same indices predicting idx + 1, i.e. leads idx + 1 here)
 
-    Xfull is the FULL, order-preserved, standardized training matrix. load_train_scaled
-    applies the SAME fitted StandardScaler that main_eval.py refits on the identical
-    training data, so the two Xfull matrices coincide (data_loader.py:83-93).
+    Xfull is the FULL, order-preserved, standardized training matrix (the saved scaler).
     """
     from sklearn.model_selection import train_test_split  # repository dependency
+    import utils  # repository module (run from the repository root)
 
     if x_full is None:
         x_full = load_train_scaled(args.dataset, scaler, sensor_cols)
-    # Keep float64 (main_eval.py uses the float64 fit_transform matrix); Keras still
-    # computes predictions in float32, so this only sharpens the error/quantile math.
+    # float64 like main_train.py; Keras still predicts in float32.
     x_full = np.asarray(x_full, dtype=np.float64)
 
     if args.model_type in POINT_MODELS:
         _, x_val, _, _ = train_test_split(
-            x_full, x_full, test_size=0.2, random_state=42, shuffle=True
+            x_full, x_full, test_size=0.2, random_state=42, shuffle=False
         )
         preds = np.asarray(
             adapter.predict_numpy(x_val, batch_size=args.prediction_batch_size)
@@ -178,18 +175,18 @@ def reproduce_validation_theta(
         val_errors = np.square(preds - x_val)
     else:
         history = int(args.history)
-        all_idxs = np.arange(history, len(x_full) - 1)
-        _, val_idxs, _, _ = train_test_split(
-            all_idxs, all_idxs, test_size=0.2, random_state=42, shuffle=True
-        )
+        one_step = args.model_type in ONE_STEP_MODELS
+        _, val_idxs = utils.train_val_history_idx_split(x_full, history, shuffle=False)
+        leads = val_idxs + 1 if one_step else val_idxs
+        leads = leads[leads + args.target_offset < len(x_full)]
         val_errors = _sequence_errors_by_lead(
             adapter,
             x_full,
-            val_idxs,
+            leads,
             history,
             args.prediction_batch_size,
             args.target_offset,
-            one_step=args.model_type in ONE_STEP_MODELS,
+            one_step=one_step,
         )
 
     val_instance = instance_detection_scores(val_errors, args.instance_score)
@@ -234,12 +231,12 @@ def resolve_instance_threshold(
             args.instance_threshold_percentile, "--instance-threshold-percentile"
         )
         if args.instance_threshold_ref == "validation":
-            if args.model_type in SEQUENCE_MODELS and args.target_offset != 1:
+            if args.model_type in SEQUENCE_MODELS and args.target_offset != 0:
                 print(
-                    "WARNING: --instance-threshold-ref validation reproduces main_eval.py, "
-                    "which is defined only for the repository's +1 alignment, but "
-                    f"--target-offset is {args.target_offset}. Theta is computed with your "
-                    "offset for consistency with detection, but will NOT match main_eval.py."
+                    "WARNING: --instance-threshold-ref validation reproduces main_train.py, "
+                    "whose models use target offset 0, but --target-offset is "
+                    f"{args.target_offset}. Theta is computed with your offset for consistency "
+                    "with detection; it matches only a model trained with that alignment."
                 )
             reproduced_theta, _ = reproduce_validation_theta(
                 args, adapter, scaler, sensor_cols, percentile_fraction, train_scaled
@@ -247,7 +244,7 @@ def resolve_instance_threshold(
             print(
                 f"Reproduced validation theta = {reproduced_theta:.8f} at percentile "
                 f"{percentile_fraction:.5f} ({args.instance_score}); mirrors "
-                f"main_eval.py's held-out validation split."
+                f"main_train.py's chronological validation split."
             )
         else:
             if train_scaled is None:

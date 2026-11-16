@@ -48,13 +48,14 @@ def infer_attack_labels(dataset: str, labels: np.ndarray) -> np.ndarray:
     )
 
 
-_ACTUATOR_PATTERN = re.compile(r"^(P|MV|UV)\d+$|^STATUS_", re.IGNORECASE)
+_ACTUATOR_PATTERN = re.compile(r"^(P|MV|UV)\d+$|^STATUS_|_STATUS$", re.IGNORECASE)
 
 
 def actuator_indices(sensor_cols: Sequence[str]) -> List[int]:
-    """Indices of actuator features: SWaT/WADI-style pumps, motorised valves and UV
-    units (P101, MV201, UV401, ...) and BATADAL pump/valve STATUS_* columns. Flow
-    readings (FIT*, FLOW_*) are sensors and stay modifiable."""
+    """Indices of actuator features: SWaT pumps, motorised valves and UV units (P101,
+    MV201, UV401, ...), WADI pump/valve states (1_MV_001_STATUS, 1_P_001_STATUS, ...)
+    and BATADAL pump/valve STATUS_* columns. Flow readings (FIT*, FLOW_*) are sensors
+    and stay modifiable; so do WADI's continuous valve commands (*_CO)."""
     return [i for i, name in enumerate(sensor_cols) if _ACTUATOR_PATTERN.search(str(name))]
 
 

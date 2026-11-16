@@ -12,7 +12,7 @@ detector/attack semantics.
 | `--model-type` (req.) | `AE` / `DNN` (point) or `CNN` / `GRU` / `LSTM` (sequence). |
 | `--model-path` (req.) | Keras `.h5`/`.keras`/SavedModel, or a pickle exposing `predict()`. |
 | `--history` (`None`) | History length for CNN/GRU/LSTM; must match training. Ignored for AE/DNN. |
-| `--target-offset` (`1`) | Alignment: input `X[i-h:i]`, target `X[i+1]`. Use `0` only for a locally trained `X[i-h:i] -> X[i]` model. AE: irrelevant. |
+| `--target-offset` (`0`) | Alignment: input `X[i-h:i]`, target `X[i]` (every model trained by this repository's `main_train.py`; LIN is `X[i-1] -> X[i]`, `--history 1`). Use `1` (target `X[i+1]`) only for models trained with the original pwwl repository. AE: irrelevant. |
 | `--output-dir` (`outputs/adversarial_suite`) | Output directory. |
 | `--seed` (`42`) | numpy/TensorFlow seed. |
 | `--prediction-batch-size` (`4096`) | Batch size for model evaluation and CorrShift queries. |
@@ -57,8 +57,8 @@ detector/attack semantics.
 | `--reference-max-targets` (`10000`) | Max benign training targets used for threshold/KL estimation. |
 | `--detection-window` (`1`) | Consecutive window `w` of the detector (`cached_detect`). Pass the `window` tuned with θ by `main_eval.py`. |
 | `--instance-threshold` (`None`) | **Scalar θ** printed by `main_eval.py` (preferred). Takes precedence over the percentile; if both are given, they are compared with a warning. |
-| `--instance-threshold-percentile` (`None`) | Recompute θ = `quantile(val_instance_errors, p)` on `main_eval.py`'s validation split (`0.95` or `95`). |
-| `--instance-threshold-ref` (`validation`) | `validation` (faithful to `main_eval.py`) or `training` (legacy, training sample). |
+| `--instance-threshold-percentile` (`None`) | Recompute θ = `quantile(val_instance_errors, p)` on `main_train.py`'s chronological validation split (`0.95` or `95`). |
+| `--instance-threshold-ref` (`validation`) | `validation` (faithful to `main_train.py`) or `training` (legacy, training sample). |
 | `--instance-score` (`mean_mse`) | Per-instance aggregation for the decision and for θ: `mean_mse` (repo) or `max_mse`. |
 
 ## Sanity check / reproducibility

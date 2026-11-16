@@ -101,8 +101,12 @@ def run_protocol(attack, ctx, goal):
     def save_checkpoint(directory, key, candidate):
         # Full series only when asked; otherwise just the modified rows (original and
         # adversarial, scaled and raw), which is what explainability needs.
+        full = directory / (key + "_scaled.npy")
         if args.save_series == "full":
-            np.save(directory / (key + "_scaled.npy"), candidate)
+            np.save(full, candidate)
+        elif full.exists():
+            # left by an earlier run in this folder: load_checkpoint would return it
+            full.unlink()
         save_changed_rows(directory / (key + "_changed_rows.npz"), ctx, candidate)
 
     def load_checkpoint(directory, key):

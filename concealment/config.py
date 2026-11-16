@@ -49,8 +49,9 @@ _TYPE_ALIASES = {
 
 
 def apply_config(args, cfg: Dict[str, Any]):
-    """Overlay a loaded config onto the parsed CLI namespace. CLI flags that were left
-    at their default are overridden; the config never touches the detector settings."""
+    """Overlay a loaded config onto the parsed CLI namespace: every key present in the
+    config replaces the CLI value (also one given explicitly on the command line); the
+    config never touches the detector settings."""
     attack = cfg.get("attack", cfg)
     if "type" in attack:
         args.attack = _TYPE_ALIASES.get(str(attack["type"]).lower(), str(attack["type"]))

@@ -13,8 +13,9 @@ paper/repo detector (`main_eval.py`, `detector/*.cached_detect`), **not** the pe
 1. **per-instance score** = **mean** of the per-feature MSE (`errors.mean(axis=1)`,
    `main_eval.py:298-299`); configurable via `--instance-score` (default `mean_mse`);
 2. **θ** = percentile of the per-instance error on the **benign validation set**
-   (`np.quantile(val_instance_errors, p)`, `main_eval.py:176`), using the split
-   `train_test_split(..., test_size=0.2, random_state=42, shuffle=True)`;
+   (`np.quantile(val_instance_errors, p)`), the chronological validation part of the
+   training file used by `main_train.py` (AE: last 20% of the rows; sequence models:
+   `utils.train_val_history_idx_split`);
 3. **window** `w`: `w` **consecutive** timesteps above θ, replicating each model's
    `cached_detect` (see below), tuned jointly with θ on the `main_eval.py` grid.
 
@@ -93,13 +94,11 @@ detection/success metrics are disabled and only the score change is reported.
 ## Temporal alignment
 
 - **AE**: point reconstruction → `--target-offset` irrelevant (input = target = `X[t]`);
-- **CNN/GRU/LSTM**: `--target-offset 1` (default) reproduces the repo alignment
-  (input `X[lead-h:lead]`, target `X[lead+1]`, `utils.py:79-80`); `--history` = training
-  value;
-- **DNN** ⚠️: the repo trains DNN as a **1-step forecaster** and `main_eval.py` scores it
-  through the *sequence* branch, whereas this package treats it as a *point reconstruction*
-  model → θ for DNN may not reproduce `main_eval.py`. A warning is printed: run
-  `--sanity-check` and, if it diverges, treat DNN as a sequence model.
+- **CNN/DNN/GRU/LSTM**: `--target-offset 0` (default) is the alignment of the models
+  trained here (input `X[t-h:t]`, target `X[t]`, `utils.reconstruction_errors_by_idxs`);
+  `--history` = training value. `--target-offset 1` (target one row later) is the
+  original repository's alignment, for models trained with it;
+- **LIN**: one-step, `--history 1 --target-offset 0` (`X[t-1] -> X[t]`).
 
 ## Correct comparison protocol
 

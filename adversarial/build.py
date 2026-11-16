@@ -57,6 +57,11 @@ def build_context(args: argparse.Namespace) -> AttackContext:
     protected = parse_protected_cols(args.protected_cols, sensor_cols)
     if getattr(args, "protect_actuators", False):
         actuators = actuator_indices(sensor_cols)
+        if not actuators:
+            raise ValueError(
+                "--protect-actuators matched no column of this dataset; the run would be "
+                "unprotected. Use --protected-cols with explicit names."
+            )
         protected |= set(actuators)
         print(f"Protected actuators ({len(actuators)}): "
               f"{[sensor_cols[i] for i in actuators]}")
