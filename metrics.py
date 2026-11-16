@@ -145,7 +145,7 @@ def early_positives(ypred, ytrue):
 	for j in range(len(starts)):
 		
 		# Pred region is RELATIVE to the labelled anomaly
-		pred_region = ypred[starts[j]:ends[j]]
+		pred_region = ypred[starts[j]:ends[j]+1]
 		detect_idx = np.where(pred_region)[0]
 
 		if len(detect_idx) > 0:
@@ -185,7 +185,7 @@ def numenta(ypred, ytrue, kappa = 5, position_bias = 0.5, fp_weight = -1, fn_wei
 	for j in range(len(starts)):
 		
 		# Pred region is RELATIVE to the labelled anomaly
-		pred_region = ypred[starts[j]:ends[j]]
+		pred_region = ypred[starts[j]:ends[j]+1]
 		detect_idx = np.where(pred_region)[0]
 
 		# False negative
@@ -222,7 +222,7 @@ def time_aware_recall(ypred, ytrue, alpha=0.5):
 	score = 0
 
 	for j in range(len(starts)):
-		pred_region = ypred[starts[j]:ends[j]]
+		pred_region = ypred[starts[j]:ends[j]+1]
 
 		if np.any(pred_region):
 			existence = 1

@@ -36,8 +36,8 @@ def ecdf(samples, cutoff):
 def compute_ks_star(samples1, samples2):
 
 	# Compute range of integration
-	start = min(np.min(samples1), np.min(samples1))
-	end = max(np.max(samples2), np.max(samples2))
+	start = min(np.min(samples1), np.min(samples2))
+	end = max(np.max(samples1), np.max(samples2))
 	integration_range = np.linspace(start, end, num=1000)
 
 	ks_val = 0
