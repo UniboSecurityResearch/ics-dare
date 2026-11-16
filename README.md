@@ -1,9 +1,116 @@
-# ICS Anomaly Detection Test Suite
+# Adversarial attacks and purification for ICS anomaly detectors
 
-This repository contains code related to "[Perspectives from a Comprehensive Evaluation of Reconstruction-based Anomaly Detection in Industrial Control Systems](https://www.ece.cmu.edu/~lbauer/papers/2022/esorics2022-ics-anomaly-detection.pdf)", 
-presented and published at [ESORICS 2022](https://esorics2022.compute.dtu.dk/). 
+Benchmark of adversarial attacks against deep-learning anomaly detectors for industrial
+control systems (SWaT, WADI, BATADAL), and of adversarial purification as a defense.
 
-## Cite This Work
+The detectors and the training code come from
+[`pwwl/ics-anomaly-detection`](https://github.com/pwwl/ics-anomaly-detection)
+(Fung et al., ESORICS 2022, see [Cite](#cite)). This fork adds a corrected attack suite
+(after Erba et al. and the FEVA-ICS benchmark), the concealment attacks of Erba et al.,
+and diffusion-based and other purification methods.
+
+## What is in the repository
+
+| Part | Entry point | Package / docs |
+|---|---|---|
+| Detectors: AE, CNN, DNN, GRU, LSTM, LIN | `main_train.py` | `detector/`, `data_loader.py`, `utils.py`, `metrics.py` |
+| Gradient attacks (FGSM, PGD variants, CorrShift) | `main_adversarial.py` | [`adversarial/`](adversarial/README.md) |
+| Concealment attacks (replay, attacker autoencoder) | `main_concealment.py` | [`concealment/`](concealment/README.md) |
+| Purification (DiffPure and others) and its attacks | `main_purification.py` | [`purification/`](purification/README.md) |
+| Cluster scripts (Slurm + Apptainer) | — | [`slurm/`](slurm/README.md) |
+
+Other scripts in the root: `retune_thresholds.py` (threshold/window on a wider grid, also
+the reproduction check of a trained detector), `per_attack_detection.py` (detection of
+each labelled attack), `sweep_analysis.py` (tables of the evasion sweep),
+`main_train_diffusion.py` / `main_train_purifier.py` (models used by the purifiers),
+`purification_report.py` / `purification_per_target.py` (tables of the purification
+experiments), `main_data_cleaning.py` (the Kolmogorov-Smirnov test behind the `*-CLEAN`
+datasets).
+
+`main_eval.py` and `main_model_tuning.py` are the original repository's scripts. They
+still use the original shuffled validation split and do **not** reproduce the thresholds
+stored by `main_train.py`; they are kept for reference only.
+
+## How a detector decides
+
+A model trained on normal data reconstructs (AE) or forecasts (the others) each row; the
+score of a row is the mean squared error over the standardised features. A row is flagged
+when all `w` scores of the window centred on it exceed `theta`, a percentile of the
+scores on the validation part of the training file. `main_train.py` chooses percentile
+and `w` on the first 30% of the test file (F1, FPR at most 0.05) and reports on the other
+70%. Training/validation splits are chronological.
+
+## Installation
+
+Python 3 with TensorFlow, scikit-learn, pandas, matplotlib and h5py. `requirements.txt`
+pins the versions of the original repository (Python 3.8); with a recent Python, install
+the packages unpinned:
+
+```sh
+python3 -m venv venv && source venv/bin/activate
+pip install tensorflow scikit-learn pandas matplotlib h5py
+```
+
+Run every command **from the repository root** (relative paths `data/`, `models/`).
+The tests of the purification code need no data and no trained model:
+
+```sh
+python -m purification.tests.test_schedule
+python -m purification.tests.test_defended
+python -m purification.tests.test_purifiers
+python -m purification.tests.test_attack_smoke
+python -m purification.tests.test_variants
+python -m purification.tests.test_erba
+```
+
+## Data
+
+BATADAL is included (`cd data && tar -xvf BATADAL.tar.gz`). SWaT and WADI must be
+requested from iTrust (Singapore University of Technology and Design) with the
+[request form](https://www.sutd.edu.sg/itrust/request-for-datasets/); their terms forbid
+sharing the data, so every user makes their own request. Preparation: `data/SWAT/README.md`
+and `data/WADI/README.md`. The corrected attack intervals are documented in
+`swat-corrections.md` and `wadi-corrections.md`.
+
+`SWAT-CLEAN` and `WADI-CLEAN` are the same files without the features whose
+distribution differs between training and test (Kolmogorov-Smirnov test); pass these
+names as the dataset.
+
+## Trained models
+
+`models/swatchrono_<arch>_s<seed>/` holds the 18 reference detectors (6 architectures x
+training seeds 7, 21, 42, SWAT-CLEAN) and `models/SWAT-CLEAN_scaler.pkl` their scaler; see
+`models/README.md`. The diffusion model of the purification experiments is not in the
+repository: train it with `main_train_diffusion.py`.
+
+## Typical workflow
+
+```sh
+# 1. train a detector (not needed for the reference detectors)
+bash setup_run_name.sh my_ae
+python3 main_train.py AE SWAT-CLEAN --run_name my_ae --seed 7 \
+    --ae_model_params_layers 5 --ae_model_params_cf 3.0 --train_params_epochs 100 \
+    --detect_params_metrics F1 --detect_params_max_fpr 0.05 \
+    --detect_params_percentile 0.98 0.99 0.995 0.999 0.9995 0.9999 \
+    --detect_params_windows 1 3 5 10 20 30
+
+# 2. check that a stored detector is reproduced on this machine ("reproduces stored: YES")
+python3 retune_thresholds.py models/swatchrono_ae_s7
+
+# 3. attack it (theta and window from the model's .json): adversarial/README.md
+python3 main_adversarial.py --dataset SWAT-CLEAN --model-type AE \
+    --model-path models/swatchrono_ae_s7/AE-SWAT-CLEAN-l5-cf3.0.h5 \
+    --instance-threshold 0.1307833252882421 --detection-window 20 --sanity-check
+
+# 4. defend it and attack the defense: purification/README.md
+python3 main_purification.py calibrate --help
+```
+
+The full experiments run on a Slurm cluster: [`slurm/README.md`](slurm/README.md).
+
+## Cite
+
+The detectors and the original code:
 
     @inproceedings{fung22-ics-anomaly-detection,
       title =        {Perspectives from a comprehensive evaluation of reconstruction-based anomaly detection in industrial control systems},
@@ -13,92 +120,5 @@ presented and published at [ESORICS 2022](https://esorics2022.compute.dtu.dk/).
       year =         {2022},
     }
 
-## Code
-
-### Installation
-
-This project uses Python3 and Tensorflow, which requires 64-bit Python 3.8-3.11.
-For compatibility with required packages, we recommend using any installment of 64-bit Python 3.8.x. 
-The best way to get set up quickly is through a Python virtual environment (like virtualenv).
-Here is [a detailed guide](https://packaging.python.org/en/latest/guides/installing-using-pip-and-virtual-environments/#installing-packages-using-pip-and-virtual-environments) to installing virtualenv through pip, and using virtualenv to setup a Python virtual environment.
-We recommend using virtualenv and not venv so that a virtual environment with a specific Python version can be created, as shown below.
-
-For Unix/macOS users to start up a virtual environment and activate it:  
-```sh
-virtualenv -p python3.8 venv  
-source venv/bin/activate
-```
-Importantly, be sure to specify the Python version with the `-p` flag.
-Note: In order to create a Python virtual environment of a specific version, the host environment must also have that specific version installed.
-
-Once in the virtual environment, install the needed requirements:
-```sh
-pip install -r requirements.txt
-```
-
-### Data Setup
-
-This repository is configured for three datasets: `BATADAL`, `SWAT`, and `WADI`.
-
-For convenience, the BATADAL dataset is included as a `tar.gz` file. 
-The raw SWaT and WADI datasets need to be requested through the [iTrust website](https://itrust.sutd.edu.sg/itrust-labs_datasets/).
-
-For instructions on how to setup and process the raw datasets, see the associated README files in the `data` directory.
-
-#### Dataset Cleaning
-
-Some recent experiments and prior work have suggested using the Kolmogorov-Smirnov test to filter out and remove features whose train-test distributions vary significantly. This technique was proposed for the SWAT dataset in Section V of this ArXiv paper and has been locally implemented in `main_data_cleaning.py`.
-
-To use the cleaned versions of the `SWAT` and `WADI` datasets, we have added dataset names `SWAT-CLEAN` and `WADI-CLEAN`. These will remove the features specified by the Kolmogorov-Smirnov test from the processed `SWAT` and `WADI` datasets. Specify these new dataset names when training, evaluating, and tuning models, as seen below.
-
-### Example Workflow 
-
-There are three main scripts:
-- `main_train.py` trains anomaly detection models.
-- `main_eval.py` evaluates anomaly detection models.
-- `main_model_tuning.py` performs threshold tuning based on a given metric.
-
-#### Project Setup
-
-Each of the above scripts uses the argument `--run_name` as a tag for experiments. This ensures that files are not written over when repeating experiments with the same parameters. Each tag must have an associated subdirectory named in the `outputs`, `plots`, and `models` directories. A helper script `setup_run_name.sh` is provided for easy setup.
-
-Example usage to generate directories named `example1`:
-```sh
-bash setup_run_name.sh example1
-```
-
-#### Training the model
-
-Example of basic usage: 
-```sh
-python3 main_train.py AE BATADAL --run_name example1 --ae_model_params_layers 3 --ae_model_params_cf 3
-```
-
-Running the above command will train an autoencoder on the BATADAL dataset, with 3 layers and a compression factor of 3.  
-For a full list of available commands, use the `--help` argument.
-
-#### Evaluating the model
-
-Example of basic usage: 
-```sh
-python3 main_eval.py AE BATADAL --run_name example1 --ae_model_params_layers 3 --ae_model_params_cf 3 --detect_params_windows 1 3 5 10 --detect_params_percentile 0.95 0.99 0.995
-```
-
-Running the above command will tune the threshold (by calculating the percentile error on the validation dataset) and window length for the previously trained autoencoder over the given set of values.  
-In this example, each combination of window size and percentile will be compared (12 configurations).  
-For a full list of available commands, use the `--help` argument.
-
-#### Tuning the model
-
-Example of basic usage:
-```sh
-python3 main_model_tuning.py AE BATADAL --run_name example1 --ae_model_params_layers 3 --ae_model_params_cf 3 --detect_params_hp_metrics F1 SF1 SFB13 SFB31 --detect_params_eval_metrics F1 SF1 SFB13 SFB31
-```
-Running the above command will perform the same above tuning, but for each of the metrics listed after `--detect_params_hp_metrics`. After each tuning is performed, the resulting model tuning will be scored on each metric listed after `--detect_params_eval_metrics`.
-
-For a full list of available metrics and their names, see `metrics.py`.  
-For a full list of available commands, use the `--help` argument.
-
-
-
-
+Works that use SWaT or WADI must credit "iTrust, Centre for Research in Cyber Security,
+Singapore University of Technology and Design".

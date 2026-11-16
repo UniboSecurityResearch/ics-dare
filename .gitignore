@@ -178,3 +178,9 @@ models.zip
 # Documenti di lavoro e archivi di risultati (non sono codice)
 *.docx
 *.tgz
+
+# Guide e piani di lavoro esportati (PDF, Word, Markdown): restano fuori dal repository
+/*.pdf
+/*.doc
+/Guida*
+/Piano*
