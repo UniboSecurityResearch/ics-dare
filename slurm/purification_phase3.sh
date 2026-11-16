@@ -173,7 +173,9 @@ if [[ $(cat "$PT" "$CT" "$ET" | awk '{print $1}' | sort | uniq -d | wc -l) -ne 0
 fi
 # every defense an evaluation reads is written by a calibration task (or exists)
 MISSING=$(grep -o -- '--defense [^ ]*' "$ET" | awk '{print $2}' | sort -u | while read -r DEF; do
-    if [[ ! -f "$DEF" ]] && ! awk '{print $1}' "$CT" | grep -qx "$(dirname "$DEF")"; then echo "$DEF"; fi
+    # awk reads the whole file: with "awk | grep -q" under pipefail, grep leaving at the first
+    # match can kill awk (SIGPIPE) and turn a match into a failure, now and then
+    if [[ ! -f "$DEF" ]] && ! awk -v d="$(dirname "$DEF")" '$1 == d {f = 1} END {exit !f}' "$CT"; then echo "$DEF"; fi
 done)
 if [[ -n "$MISSING" ]]; then echo "ERROR: no calibration writes:"; echo "$MISSING" | head; exit 1; fi
 if command -v python3 > /dev/null && python3 -c "import tensorflow" 2> /dev/null; then
