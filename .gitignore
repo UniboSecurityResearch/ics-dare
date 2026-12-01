@@ -130,31 +130,16 @@ dmypy.json
 
 .claude/
 sip.sbatch
-# Trained models / checkpoints
-models/BATADAL_scaler.pkl
-models/cnn/
-models/cnn_r1/
-models/cnn_r2/
-models/cnn_r3/
-models/cnn_r4/
-models/cnn_seed1/
-models/cnn_seed21/
-models/cnn_seed42/
-models/cnn_seed7/
-models/cnn_seed99/
-models/cnn_t1/
-models/cnn_t2/
-models/cnn_t3/
-models/cnn_t4/
-models/cnn_t5/
-models/cnn_t6/
-models/cnn_t7/
-models/cnn_t8/
-models/dnn/
-models/gru/
-models/lstm/
-models/results/*.h5
-models/results/*.json
+# Trained models: only the 18 reference detectors, their scaler and the README are tracked.
+# Everything else in models/ (retrained detectors, search_*, diffusion and purifier models,
+# runs of the original repository) stays local.
+models/*
+!models/README.md
+!models/SWAT-CLEAN_scaler.pkl
+!models/swatchrono_*/
+!models/results/
+models/results/*
+!models/results/README.md
 
 /data/SWAT/csv_normalized_*/
 /data/SWAT/*.csv
@@ -165,26 +150,18 @@ slurm.*.out
 slurm.*.err
 .last_*_job
 
-# Generated SWaT preprocessing artifact
-models/SWAT_scaler.pkl
-
-# Diffusion purification: trained noise predictors and local scratch copies
-models/diffusion_*/
 scratch_models/
 
-# Archivio dei modelli addestrati (si estrae in models/, non va in git)
+# Archive of trained models (it unpacks into models/)
 models.zip
 
-# Documenti di lavoro e archivi di risultati (non sono codice)
+# Working documents and result archives (not code)
 *.docx
 *.tgz
 
-# Guide e piani di lavoro esportati (PDF, Word, Markdown): restano fuori dal repository
+# Exported guides and work plans for students (PDF, Word, Markdown): kept out of the repository
 /*.pdf
 /*.doc
 /Guida*
 /Piano*
 
-# Detector della ricerca di iperparametri e riaddestramenti (restano locali)
-models/search_*/
-models/swatshuf_*/

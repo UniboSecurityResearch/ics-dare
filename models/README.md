@@ -15,7 +15,7 @@
 
 -->
 
-There is nothing in this directory due to .gitignore, but all scripts will write/read model metadata to this location.
+Scripts write and read trained models here. Only the reference detectors below and their scaler are tracked; anything else in this folder stays local (.gitignore).
 ## Reference detectors (in the repository)
 
 `swatchrono_<arch>_s<seed>/`: the 18 detectors used by the attack and purification

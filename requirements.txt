@@ -1,7 +1,16 @@
-h5py==2.10.0
-matplotlib==3.3.4
-numpy==1.20.3
-pandas
+# The Python packages of the container used on the cluster (slurm/README.md):
+# docker://loriringhio97/tep_detectors@sha256:5bd511ccc54a82380d1fd208d0794863204bd36dbd20977496d356054073ce1e
+# (Python 3.10, CUDA 11.8). With Python 3.10 this file gives the same environment:
+#   python3.10 -m venv venv && . venv/bin/activate && pip install -r requirements.txt
+# With a newer Python, install the same packages without versions (README.md, Installation).
+tensorflow==2.12.*
+protobuf>=3.20.3,<5
+h5py==3.8.0
+numpy==1.23.5
+pandas==1.5.3
+scikit-learn==1.2.2
+scipy==1.10.1
+matplotlib
 six==1.16.0
-scikit-learn
-tensorflow
+# tests only (not in the container)
+pytest

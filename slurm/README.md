@@ -3,11 +3,16 @@
 Everything here is submitted **from the repository root** on the login node. The scripts
 contain no user-specific path: a batch script uses the folder `sbatch` was called from
 (`SLURM_SUBMIT_DIR`), a launcher the repository it is in; `REPO=<path>` overrides both.
-The container image `sip.sif` is expected in the repository root:
+The container image `sip.sif` is expected in the repository root. It is the image with
+TensorFlow 2.12 (Python 3.10, CUDA 11.8) whose packages `requirements.txt` lists, pinned by
+digest so that it cannot change under the experiments:
 
 ```sh
-apptainer pull sip.sif docker://gionceschelli/diva_rl:latest
+apptainer pull sip.sif docker://loriringhio97/tep_detectors@sha256:5bd511ccc54a82380d1fd208d0794863204bd36dbd20977496d356054073ce1e
 ```
+
+Do not use `gionceschelli/diva_rl`: it is a PyTorch image without TensorFlow, and every
+script here loads Keras models.
 
 ## Before the first job
 
