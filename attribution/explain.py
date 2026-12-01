@@ -22,9 +22,10 @@ one value per feature. The methods:
          (sigma = sqrt(0.1 (max - min)) of the window, 50 copies), times the input
   IG     integrated gradients from a baseline (the mean benign window), 200 steps
   EG     expected gradients (Erion et al.): baselines drawn from benign windows, 200 samples
-  LEMNA  the input perturbed 100 times (Gaussian, sigma 0.05), the squared error of the
-         feature with the largest error fitted by an L1-penalised linear model; its
-         coefficients are the attribution
+  LEMNA  the input perturbed 100 times (Gaussian, sigma 0.05), the squared errors
+         regressed on it with an L1 penalty, the coefficients of the feature with the
+         largest error; computed as in Fung et al.'s code, which in practice returns the
+         input values (see fung_gflasso and attribution/README.md)
   SHAP   DeepSHAP (shap.DeepExplainer, optional dependency) of the prediction of the
          feature with the largest error
 """
@@ -170,13 +171,26 @@ class DetectorExplainer:
             out[i] = np.mean(g * (inp[i][None] - base), axis=0)
         return out
 
-    def lemna(self, inp, observed, samples: int = 100, noise: float = 0.05, l1: float = 2.0):
+    def lemna(self, inp, observed, samples: int = 100, noise: float = 0.05, solver: str = "fung"):
+        """Perturb the input, regress the squared errors of every feature on the perturbed
+        inputs with an L1 penalty, keep the coefficients of the top-error feature.
+
+        solver "fung" (default) repeats the computation of Fung et al.'s code
+        (``fung_gflasso``); "exact" solves the same L1 problem to convergence
+        (``l1_linear_fit``). The two differ completely: attribution/README.md, LEMNA."""
+        if solver not in ("fung", "exact"):
+            raise ValueError(f"LEMNA solver {solver!r}: fung or exact")
         out = np.empty_like(inp)
         for i in range(len(inp)):
             top = int(np.argmax(self.errors(inp[i][None], observed[i][None])[0]))
             pert = inp[i][None] + noise * self.rng.standard_normal((samples,) + inp[i].shape).astype(np.float32)
-            target = self.errors(pert, np.broadcast_to(observed[i], (samples, inp.shape[-1])))[:, top]
-            out[i] = l1_linear_fit(pert.reshape(samples, -1), target, l1)[:-1].reshape(inp[i].shape)
+            errors = self.errors(pert, np.broadcast_to(observed[i], (samples, inp.shape[-1])))
+            x = pert.reshape(samples, -1)
+            if solver == "fung":
+                coef = fung_gflasso(x, errors)[:-1, top]
+            else:
+                coef = l1_linear_fit(x, errors[:, top], 2.0)[:-1]
+            out[i] = coef.reshape(inp[i].shape)
         return out
 
     def shap(self, inp, observed):
@@ -196,15 +210,62 @@ class DetectorExplainer:
         return out
 
 
+def fung_gflasso(x: np.ndarray, y: np.ndarray, lam: float = 1.0, gamma: float = 1.0, eps: float = 1.0,
+                 max_iter: int = 100, tol: float = 1e-5) -> np.ndarray:
+    """The coefficients LEMNA gets in Fung et al.'s code: (columns of x, then a bias) x tasks.
+
+    Their LEMNA fits ``pygflasso.MultiTaskGFLasso(np.identity(d), max_iter=100,
+    tol=1e-5)`` (lambda = gamma = 1, eps = 1) to all d tasks (the squared errors of the d
+    features) and keeps the task of the top-error feature. That is the smoothing proximal
+    gradient method of Chen et al. (Ann. Appl. Stat. 2012) for the graph-guided fused
+    lasso; with the identity graph its iteration is, written out here (pygflasso has no
+    licence and is not copied):
+
+        A  = clip([lam W, gamma W] / mu, -1, 1)                 (smoothed penalty)
+        g  = X'(X W - Y) + lam A_1 + gamma A_2
+        B  = soft_threshold(W - g / L, lam / L)
+        Z <- Z - (t + 1) g / (2 L);   W = (t + 1)/(t + 3) B + 2/(t + 3) Z
+
+    with X the inputs and a column of ones, mu = eps / (2 D), D = p k (p columns, k
+    tasks), L = largest eigenvalue of X'X + (lam^2 + 2 gamma^2) / mu, stopping after
+    max_iter steps or when the mean change of B is at most tol. L is in the millions for
+    any realistic window, so the 100 steps stay near the first gradient: the result is
+    proportional to X'Y, i.e. to the input values (attribution/README.md). Checked
+    against pygflasso to rounding (largest eigenvalue from X X', the same number)."""
+    xb = np.hstack([np.asarray(x, dtype=np.float64), np.ones((len(x), 1))])
+    y = np.asarray(y, dtype=np.float64)
+    if y.ndim == 1:
+        y = y[:, None]
+    p, k = xb.shape[1], y.shape[1]
+    mu = eps / (2.0 * p * k)  # D = 0.5 p (k tasks + k self-edges)
+    lip = float(np.linalg.eigvalsh(xb @ xb.T).max()) + (lam ** 2 + 2 * gamma ** 2) / mu
+    w = np.zeros((p, k))
+    z = np.zeros((p, k))
+    b_prev = None
+    b = w
+    for t in range(max_iter):
+        a1 = np.clip(lam * w / mu, -1.0, 1.0)
+        a2 = np.clip(gamma * w / mu, -1.0, 1.0)
+        grad = xb.T @ (xb @ w - y) + lam * a1 + gamma * a2
+        v = w - grad / lip
+        b = np.sign(v) * np.maximum(np.abs(v) - lam / lip, 0.0)
+        z = z - 0.5 * (t + 1) * grad / lip
+        w = ((t + 1) / (t + 3)) * b + (2 / (t + 3)) * z
+        if b_prev is not None and np.mean(np.abs(b - b_prev)) <= tol:
+            break
+        b_prev = b
+    return b
+
+
 def l1_linear_fit(x: np.ndarray, y: np.ndarray, l1: float) -> np.ndarray:
     """Coefficients (input columns, then a bias) minimising
-    0.5 ||[x 1] w - y||^2 + l1 ||w||_1 (the bias is penalised too).
+    0.5 ||[x 1] w - y||^2 + l1 ||w||_1 (the bias is penalised too), to convergence.
 
-    This is the problem LEMNA's graph-fused lasso (pygflasso MultiTaskGFLasso) solves in
-    ics-anomaly-attribution: there the task graph is the identity and the fusion term
-    reduces to gamma ||W||_1, so the penalty is (lambda + gamma) ||W||_1 = 2 ||W||_1 and
-    the tasks are independent; only the task of the top-error feature is used. Solved
-    exactly by coordinate descent (scikit-learn) instead of 100 smoothed proximal steps."""
+    The problem fung_gflasso stands for: with the identity task graph the fusion term
+    of the graph-guided fused lasso is gamma ||W||_1, so the penalty is
+    (lambda + gamma) ||W||_1 = 2 ||W||_1 and the tasks are independent. Solved by
+    coordinate descent (scikit-learn). With the inputs not centred and this penalty it
+    keeps a handful of coefficients (LEMNA --lemna-solver exact)."""
     from sklearn.linear_model import Lasso
 
     x = np.asarray(x, dtype=np.float64)

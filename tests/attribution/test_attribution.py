@@ -9,7 +9,7 @@ tf = pytest.importorskip("tensorflow")
 
 import attack_table  # noqa: E402
 from attribution import (DetectorExplainer, aggregate, ensemble, explain_rows, first_detection,  # noqa: E402
-                         l1_linear_fit, normalise, rank_of, sample_rows, timing_ranks)
+                         fung_gflasso, l1_linear_fit, normalise, rank_of, sample_rows, timing_ranks)
 
 H, D = 5, 4
 
@@ -116,10 +116,43 @@ def test_methods_find_the_manipulated_feature(method):
     assert rank_of(aggregate(attr)[0], 2) == 1
 
 
-def test_lemna_shapes_and_top_feature_task():
+def test_lemna_shapes_and_solvers():
     ex = DetectorExplainer(mean_forecaster(), "CNN", H, seed=0)
-    attr = explain_rows(ex, attacked_series(), [30, 31], ["LEMNA"])["LEMNA"]
-    assert attr.shape == (2, H, D) and np.all(np.isfinite(attr))
+    for solver in ("fung", "exact"):
+        attr = explain_rows(ex, attacked_series(), [30, 31], ["LEMNA"], {"LEMNA": {"solver": solver}})["LEMNA"]
+        assert attr.shape == (2, H, D) and np.all(np.isfinite(attr))
+    with pytest.raises(ValueError):
+        explain_rows(ex, attacked_series(), [30], ["LEMNA"], {"LEMNA": {"solver": "other"}})
+
+
+# pygflasso.MultiTaskGFLasso(np.identity(3), max_iter=100, tol=1e-5).fit(X, Y) as called by
+# ics-anomaly-attribution: coef_.T stacked over intercept_ (computed once with pygflasso,
+# which is not part of this repository)
+REF_X = [[0.805, -0.54, 1.25, 1.441], [-1.451, -0.802, 0.628, 0.184], [0.483, -0.353, 1.379, 1.278],
+         [0.566, 1.627, 0.968, -0.359], [0.869, -0.459, 1.378, 0.45], [0.315, -0.181, 1.723, 0.345],
+         [0.072, 0.148, 1.032, 0.865], [0.913, 0.931, 2.642, 0.094]]
+REF_Y = [[1.303, 1.482, 1.878], [0.758, 0.52, 1.903], [0.908, 2.679, 1.749], [3.331, 2.801, 1.249],
+         [3.329, 3.219, 1.55], [1.153, 2.73, 0.559], [0.8, 0.029, 3.148], [2.659, 2.821, 3.123]]
+REF_W = [[0.05918530697558292, 0.07698851289330727, -0.001958134986270871],
+         [0.23467044082424127, 0.005150254611950874, 0.0],
+         [0.6802019919979493, 1.2552061379792003, 0.6550297460050324],
+         [-0.009065104214826095, 0.0, 0.021060752142130504],
+         [0.5502020793603094, 0.02337390040136845, 0.7094873384399466]]
+
+
+def test_fung_gflasso_is_the_original_computation():
+    assert np.allclose(fung_gflasso(np.array(REF_X), np.array(REF_Y)), REF_W, rtol=1e-9, atol=1e-12)
+
+
+def test_fung_gflasso_stays_at_the_first_gradient():
+    """With a window of realistic size, the 100 steps of the original solver give a result
+    proportional to X'Y: LEMNA as computed by Fung et al. measures the input values."""
+    rng = np.random.default_rng(3)
+    x = 0.7 + rng.standard_normal((100, 50 * 20)) * 0.05 + rng.standard_normal(50 * 20)
+    y = rng.random((100, 20)) * 3
+    w = fung_gflasso(x, y)
+    first = np.hstack([x, np.ones((100, 1))]).T @ y
+    assert np.corrcoef(w[:, 0], first[:, 0])[0, 1] > 0.999
 
 
 def test_l1_fit_satisfies_the_optimality_conditions():

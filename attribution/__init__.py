@@ -9,9 +9,9 @@ attribution/README.md and main_attribution.py.
     from attribution import DetectorExplainer, explain_rows, aggregate, timing_ranks
 """
 from .explain import (GRADIENT_METHODS, METHODS, DetectorExplainer, aggregate, background_subset, benign_windows,
-                      explain_rows, l1_linear_fit)
+                      explain_rows, fung_gflasso, l1_linear_fit)
 from .ranking import ensemble, first_detection, normalise, rank_of, sample_rows, timing_ranks
 
 __all__ = ["GRADIENT_METHODS", "METHODS", "DetectorExplainer", "aggregate", "background_subset", "benign_windows",
-           "explain_rows", "l1_linear_fit", "ensemble", "first_detection", "normalise", "rank_of", "sample_rows",
+           "explain_rows", "fung_gflasso", "l1_linear_fit", "ensemble", "first_detection", "normalise", "rank_of", "sample_rows",
            "timing_ranks"]

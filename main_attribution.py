@@ -65,6 +65,9 @@ def parse_args(argv=None):
                     help="explain the attacks that start in this part of the test file (splits.py)")
     ap.add_argument("--timing", nargs="+", choices=["ideal", "real"], default=["ideal", "real"])
     ap.add_argument("--samples", type=int, default=150, help="consecutive rows explained per attack")
+    ap.add_argument("--lemna-solver", choices=["fung", "exact"], default="fung",
+                    help="fung: the computation of Fung et al.'s code (reproduces the paper; in practice the "
+                         "input values, attribution/README.md); exact: the same L1 problem solved to convergence")
     ap.add_argument("--ensemble", nargs="*", default=["MSE", "SM", "LEMNA"],
                     help="methods averaged into the 'ensemble' ranking (all must be in --methods)")
     ap.add_argument("--series", default=None,
@@ -173,7 +176,7 @@ def main(argv=None) -> int:
             if len(rows) == 0:
                 continue
             t0 = time.time()
-            attributions = explain_rows(explainer, x, rows, args.methods)
+            attributions = explain_rows(explainer, x, rows, args.methods, {"LEMNA": {"solver": args.lemna_solver}})
             scores = {m: aggregate(v) for m, v in attributions.items()}
             if args.ensemble:
                 scores["ensemble"] = ensemble([scores[m] for m in args.ensemble])

@@ -1,0 +1,50 @@
+cff-version: 1.2.0
+message: "If you use ICS-DARE, please cite it and the works it builds on (README.md, Cite)."
+title: "ICS-DARE: Detection, Attribution, Robustness and Evaluation of anomaly detectors for industrial control systems"
+type: software
+authors:
+  - name: "UniboSecurityResearch"
+repository-code: "https://github.com/UniboSecurityResearch/ics-dare"
+license: MIT
+references:
+  - type: conference-paper
+    title: "Perspectives from a Comprehensive Evaluation of Reconstruction-based Anomaly Detection in Industrial Control Systems"
+    authors:
+      - family-names: Fung
+        given-names: Clement
+      - family-names: Srinarasi
+        given-names: Shreya
+      - family-names: Lucas
+        given-names: Keane
+      - family-names: Phee
+        given-names: Hay Bryan
+      - family-names: Bauer
+        given-names: Lujo
+    collection-title: "European Symposium on Research in Computer Security (ESORICS)"
+    year: 2022
+  - type: conference-paper
+    title: "Attributions for ML-based ICS Anomaly Detection: From Theory to Practice"
+    authors:
+      - family-names: Fung
+        given-names: Clement
+      - family-names: Zeng
+        given-names: Eric
+      - family-names: Bauer
+        given-names: Lujo
+    collection-title: "Network and Distributed System Security Symposium (NDSS)"
+    year: 2024
+    doi: "10.14722/ndss.2024.23216"
+  - type: conference-paper
+    title: "IPAL: Breaking up Silos of Protocol-dependent and Domain-specific Industrial Intrusion Detection Systems"
+    authors:
+      - family-names: Wolsing
+        given-names: Konrad
+      - family-names: Wagner
+        given-names: Eric
+      - family-names: Saillard
+        given-names: Antoine
+      - family-names: Henze
+        given-names: Martin
+    collection-title: "International Symposium on Research in Attacks, Intrusions and Defenses (RAID)"
+    year: 2022
+    doi: "10.1145/3545948.3545968"

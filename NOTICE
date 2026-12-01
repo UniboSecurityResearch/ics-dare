@@ -1,0 +1,41 @@
+ICS-DARE
+Detection, Attribution, Robustness and Evaluation of anomaly detectors for industrial
+control systems.
+
+The repository is distributed under the MIT licence of its origin (LICENSE,
+Copyright (c) 2022 pwwl). It contains or adapts the following third-party work, each
+under its own licence:
+
+* pwwl/ics-anomaly-detection (Fung, Srinarasi, Lucas, Phee, Bauer; ESORICS 2022):
+  the origin of this repository, kept in its git history. Repository licence MIT; its
+  source files carry an Apache License 2.0 header (Copyright 2020 Lujo Bauer, Clement
+  Fung), kept unchanged.
+
+* pwwl/ics-anomaly-attribution (Fung, Zeng, Bauer; NDSS 2024), commit 91e6947,
+  Apache License 2.0, Copyright 2023 Lujo Bauer, Clement Fung:
+  attribution/explain.py and attribution/ranking.py are adapted from it (TensorFlow 2,
+  every detector; the changes are listed in attribution/README.md); the targets and
+  manipulations of data/SWAT/attacks.json and data/WADI/attacks.json come from its
+  utils/attack_utils.py.
+
+* ipal_evaluate v1.3.2 (Wolsing et al.; RAID 2022), commit fd247ac, MIT:
+  evaluation/ (licence in evaluation/LICENSE-ipal_evaluate; changes in
+  evaluation/README.md).
+
+* eTaPR 22.6.1 (Hwang et al.), MIT: evaluation/third_party/eTaPR_pkg/.
+
+* affiliation-metrics-py (Huet et al.), commit 8d84498, MIT:
+  evaluation/third_party/affiliation/.
+
+* ipal_datasets (Wolsing et al.), commit 2fae854, MIT: the descriptions, attack points
+  and IPAL intervals in data/*/attacks*.json.
+
+* data/BATADAL.tar.gz, inherited from ics-anomaly-detection: the BATADAL competition
+  data (Taormina et al., 2018) as re-simulated at 15 minutes by Erba et al. (ACSAC 2020,
+  github.com/scy-phy/ICS-Evasion-Attacks, no licence stated).
+
+* models/: detectors trained on SWaT (iTrust, Singapore University of Technology and
+  Design). The data themselves are not included.
+
+No other dataset is included: data/README.md says who distributes each one and under
+which terms.

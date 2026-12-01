@@ -1,13 +1,16 @@
-# Anomaly detection, attribution, adversarial attacks and purification for ICS
+# ICS-DARE
 
-Deep-learning anomaly detectors for industrial control systems (SWaT, WADI, BATADAL), in
-four stages that work on the same detectors, the same attacks and the same metrics:
+**D**etection, **A**ttribution, **R**obustness and **E**valuation of anomaly detectors
+for industrial control systems: a benchmark and framework for deep-learning detectors on
+SWaT, WADI, BATADAL, HAI and the Tennessee Eastman Process, in four stages that work on
+the same detectors, the same attacks and the same metrics:
 
 1. **detect**: six detectors, trained and evaluated with IPAL's metrics;
 2. **attribute**: which feature an alarm blames, against the feature the attack manipulated;
 3. **attack**: adversarial (gradient) and concealment attacks against the detectors;
 4. **defend**: adversarial purification, evaluated against those attacks.
 
+This repository started as a fork of `pwwl/ics-anomaly-detection` (its history is kept).
 The detectors and the training code come from
 [`pwwl/ics-anomaly-detection`](https://github.com/pwwl/ics-anomaly-detection)
 (Fung et al., ESORICS 2022), the attribution methods from
@@ -211,6 +214,9 @@ The attribution methods (`attribution/`):
       doi =          {10.14722/ndss.2024.23216},
       year =         {2024},
     }
+
+Licence: MIT (`LICENSE`, from the original repository); third-party code and data and
+their licences are listed in `NOTICE`; `CITATION.cff` has the citation metadata.
 
 Works that use SWaT or WADI must credit "iTrust, Centre for Research in Cyber Security,
 Singapore University of Technology and Design".
