@@ -113,6 +113,10 @@ def split_blocks(rows: np.ndarray, size: int) -> List[Tuple[int, int]]:
 class CorrShiftFeva(Attack):
     name = "corrshift_feva"
     requires_gradients = False
+    threat_model = "black-box-decisions"
+
+    def objective_name(self, args) -> str:
+        return "number of changed decisions (no score)"
     requires_train_data = True
     in_all = False  # not part of --attack all (the original-protocol jobs)
 

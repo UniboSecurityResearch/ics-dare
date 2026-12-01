@@ -25,6 +25,9 @@ from ..errors import detector_score_tf
 class PgdHinge(WhiteBoxAttack):
     name = "pgd_hinge"
 
+    def objective_name(self, args) -> str:
+        return f"hinge on the instance score vs {getattr(args, 'hinge_margin', 0.9)} * theta"
+
     def objective(self, ctx: AttackContext, goal, errors, x_adv, x0) -> Tuple[tf.Tensor, tf.Tensor]:
         if ctx.instance_threshold is None:
             raise ValueError(

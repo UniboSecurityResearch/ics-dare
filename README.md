@@ -71,6 +71,22 @@ outputs/, plots/, npys/  working folders written by the scripts (not tracked)
 | Analysis scripts | `python3 -m tools.<script>` | [`tools/`](tools/README.md) |
 | Cluster scripts (Slurm + Apptainer) | — | [`slurm/`](slurm/README.md) |
 
+### Attacks and what the attacker knows
+
+| Attack | Command | Attacker's knowledge of the detector | Changes |
+|---|---|---|---|
+| `pgd_mse`, `fgsm_mse`, `pgd_topk`, `pgd_margin`, `pgd_cw`, `pgd_kl`, `pgd_hinge` | `main_adversarial.py` | **white box**: gradients of the model | any cell of the attacked rows within an L∞ budget, past rows included (a worst case) |
+| `corrshift` | `main_adversarial.py` | **black box**, queries returning anomaly scores | same budget |
+| `corrshift_feva` | `main_adversarial.py` | **black box**, queries returning only alarms | one constant shift per batch of rows |
+| replay, autoencoder (Erba et al. 2020) | `main_concealment.py`, `main_purification.py conceal` | **none**: recorded or learnt benign data only, no query | the controlled features of the attack rows, any value in the normal range |
+| PGD + EOT against a defense | `main_purification.py attack --gradient full / surrogate / bpda` | **white box** of detector and purifier (exact, approximated, BPDA) | as `pgd_*` |
+| defense-blind PGD | `main_purification.py attack --gradient blind` | **white box** of the detector only (does not know the purifier) | as `pgd_*` |
+| white-box concealment (Erba & Tippenhauer 2023) | `main_purification.py evaluate --whitebox undefended / defended` | **white box**, of the undefended or of the defended detector | online, current reading only, continuous sensors of the controlled stage |
+
+`main_adversarial.py` writes the knowledge of each run in `summary.csv`
+(`threat_model`: `white-box`, `black-box-scores`, `black-box-decisions`) together with the
+quantity the attack optimises (`optimization_objective`).
+
 The IPAL metrics (attacks detected, time to detection, separate false alarms, eTaPR,
 affiliation, ...) are computed by every stage: `tools.evaluate_detectors` on clean data,
 `main_adversarial.py` and `main_concealment.py` before and after each attack

@@ -14,6 +14,9 @@ from ..errors import detector_score_tf, kl_divergence_tf, residual_distribution_
 class PgdKl(WhiteBoxAttack):
     name = "pgd_kl"
 
+    def objective_name(self, args) -> str:
+        return f"kl_divergence + {args.kl_score_weight} * (threshold_smooth or mean_mse)"
+
     def objective(self, ctx: AttackContext, goal, errors, x_adv, x0) -> Tuple[tf.Tensor, tf.Tensor]:
         args = ctx.args
         if ctx.kl_reference is None:

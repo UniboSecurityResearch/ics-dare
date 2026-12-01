@@ -13,6 +13,9 @@ from ..errors import threshold_margin_tf
 
 class PgdMargin(WhiteBoxAttack):
     name = "pgd_margin"
+
+    def objective_name(self, args) -> str:
+        return f"threshold_margin (per-feature thresholds, smooth, beta={args.margin_beta})"
     requires_thresholds = True
 
     def objective(self, ctx: AttackContext, goal, errors, x_adv, x0) -> Tuple[tf.Tensor, tf.Tensor]:

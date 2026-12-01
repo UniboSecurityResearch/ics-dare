@@ -152,6 +152,8 @@ def main() -> None:
         for goal in goals:
             print(f"\n=== Running {name} / {goal} ===")
             x_adv, metadata = attack.run(ctx, goal)
+            metadata = {"threat_model": attack.threat_model,
+                        "optimization_objective": attack.objective_name(ctx.args), **metadata}
             summaries.append(
                 save_run(ctx, name, goal, x_adv, metadata, errors_before, scores_before)
             )

@@ -136,9 +136,10 @@ purifier (diffusion model, `t*`, K, sampler), the window geometry (context, look
 and the defended theta and window from the `--defense` file, so their `--diffusion`,
 `--steps`, `--sampler`, `--context`, `--lookahead` and `--target-offset` options are not
 used (a warning says so if one is given); `--model-dir` must be the detector the defense was calibrated for. The training
-scripts, `check_denoiser`, `attack`, `per-attack`, `conceal` and `evaluate` refuse to
-overwrite an earlier output (a second run needs a new `--out`); `calibrate` rewrites the
-files of the levels it computes.
+scripts, `check_denoiser`, `attack`, `per-attack`, `conceal`, `evaluate` and
+`calibrate` refuse to overwrite a finished output (a second run needs a new `--out`;
+`calibrate --overwrite` recomputes one); a run that was interrupted before its last file
+is simply run again, which is what a resubmitted Slurm array does.
 
 **Files the later sections and the launchers expect.** The sections below and the
 launchers `slurm/purification_phase*.sh` and `slurm/purification_followup.sh` use fixed

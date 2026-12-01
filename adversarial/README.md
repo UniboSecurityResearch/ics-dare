@@ -226,7 +226,8 @@ Under `--output-dir/`:
 - `summary.csv` — one row per (attack, goal): `attack_success_rate`,
   `detection_rate_before/after`, `linf_scaled`, `l2_scaled`, `changed_cells`, detector
   provenance (`instance_threshold`, `detection_window`, `detection_percentile`,
-  `instance_score_kind`, `optimization_score`), `runtime_seconds`, `query_count`
+  `instance_score_kind`, `score_option`), the attack's `threat_model` and
+  `optimization_objective` (what it actually optimises), `runtime_seconds`, `query_count`
   (CorrShift attacks); [PARAMETERS.md](PARAMETERS.md) lists every column;
 - `target_indices.npy`, and when used `thresholds_used.npy`, `kl_reference_used.npy`,
   `x_test_original_scaled.npy` (`--save-series full`), `x_test_original_raw.csv`

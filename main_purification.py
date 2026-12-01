@@ -111,6 +111,8 @@ def parse_args(argv=None):
                      help="what the prediction is compared with: the purified target row (default, "
                           "DiffPure) or the row as observed (the model input is purified either way; "
                           "see purification.instances)")
+    cal.add_argument("--overwrite", action="store_true",
+                     help="recompute a calibration that is already finished in --out (summary.csv exists)")
     cal.add_argument("--operating-point", choices=["search", "percentile", "stored"], default="search",
                      help="search (default): re-choose percentile and window with main_train's grid "
                           "search; percentile: the undefended detector's percentile and window, theta = "
@@ -168,6 +170,10 @@ def _num(x) -> str:
 
 def calibrate(args) -> int:
     out = Path(args.out)
+    # summary.csv is written last: its presence means a finished calibration. An
+    # interrupted one (no summary.csv) is computed again, so a failed job can be resubmitted.
+    if (out / "summary.csv").exists() and not args.overwrite:
+        raise SystemExit(f"{out}/summary.csv exists: this calibration is done; use a new --out or --overwrite")
     out.mkdir(parents=True, exist_ok=True)
     tf.random.set_seed(args.seed)
     model, model_type, history, params, name = load_detector(args.model_dir)

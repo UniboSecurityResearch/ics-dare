@@ -256,7 +256,8 @@ def save_run(
             "detection_percentile": ctx.detection_percentile,
             "detection_window": ctx.detection_window,
             "instance_score_kind": ctx.instance_score_kind,
-            "optimization_score": args.score,
+            # --score as given; what each attack actually optimises is optimization_objective
+            "score_option": args.score,
         }
     )
 

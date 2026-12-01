@@ -143,7 +143,13 @@ One row per (attack, goal):
   `Average-Time-to-Detection`, `FPA`, `eTaF1`, `Affiliation-F1` (all of them in
   `ipal_metrics.json`);
 - detector provenance: `instance_threshold`, `instance_threshold_source`,
-  `detection_percentile`, `detection_window`, `instance_score_kind`, `optimization_score`;
+  `detection_percentile`, `detection_window`, `instance_score_kind`, `score_option` (the
+  value of `--score`);
+- the attack: `threat_model` (`white-box`: gradients of the model; `black-box-scores`:
+  queries returning anomaly scores, `corrshift`; `black-box-decisions`: queries returning
+  only alarms, `corrshift_feva`) and `optimization_objective`, the quantity it actually
+  optimises: `--score` for `pgd_mse`, `fgsm_mse`, `pgd_topk` and `corrshift`, the attack's
+  own objective for `pgd_margin`, `pgd_cw`, `pgd_kl`, `pgd_hinge` and `corrshift_feva`;
 - the attack's own metadata: `runtime_seconds`, `query_count` (CorrShift attacks),
   `iterations_executed`, the white-box loss trace (`initial_optimization_loss`,
   `final_optimization_loss`, `best_loss`, `best_iteration`, `returned_point`),

@@ -36,6 +36,16 @@ class Attack(ABC):
     requires_thresholds: bool = False
     requires_gradients: bool = True
     requires_train_data: bool = False
+    # What the attacker knows of the detector (written to summary.csv as threat_model):
+    #   white-box: gradients of the model; black-box-scores: queries returning anomaly
+    #   scores; black-box-decisions: queries returning only the alarm decisions.
+    threat_model: str = "white-box"
+
+    def objective_name(self, args) -> str:
+        """The quantity the attack optimises (summary.csv, optimization_objective). The
+        attacks built on pgd_mse and the score-based CorrShift use --score; the others
+        override this with their own objective."""
+        return args.score
 
     @abstractmethod
     def run(self, ctx: AttackContext, goal: str) -> Tuple[np.ndarray, Dict[str, Any]]:

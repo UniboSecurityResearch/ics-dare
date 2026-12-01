@@ -65,6 +65,7 @@ def mean_blackbox_score(ctx: AttackContext, x_series: np.ndarray) -> float:
 class CorrShift(Attack):
     name = "corrshift"
     requires_gradients = False
+    threat_model = "black-box-scores"
     requires_train_data = True
 
     def run(self, ctx: AttackContext, goal: str) -> Tuple[np.ndarray, Dict[str, Any]]:
