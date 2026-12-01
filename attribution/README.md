@@ -40,7 +40,8 @@ score is the sum of its absolute values over the L rows.
 | `SG` | SmoothGrad: gradient averaged over noisy inputs, times the input | 50 copies, σ = √(0.1 (max − min)) of the window |
 | `IG` | integrated gradients from the mean benign window | 200 steps (left Riemann sum) |
 | `EG` | expected gradients: baselines drawn from benign windows, random interpolation point | 200 samples from 500 windows |
-| `LEMNA` | 100 Gaussian perturbations of the input (σ 0.05); the squared errors regressed on them with an L1 penalty; the coefficients of the feature with the largest error. **Read the warning below** | as Fung et al.'s code (`--lemna-solver fung`) |
+| `LEMNA` | LEMNA of Guo et al. (CCS 2018): copies of the input with random values nullified, a mixture of linear regressions of the anomaly score with a fused lasso over time, fitted by EM; the component of the input; coefficient × value (`attribution/lemna.py`) | 500 samples, 6 components (the paper's N and K); first `--lemna-rows` rows |
+| `LEMNA-FUNG` | **legacy, wrong**: what Fung et al.'s code calls LEMNA, kept only to reproduce their numbers; it returns the input values (see below) | 100 Gaussian perturbations (σ 0.05), as their code |
 | `SHAP` | DeepSHAP of the prediction of the feature with the largest error | needs `pip install shap` (not in the container) |
 
 Benign windows: 5000 evenly spaced over the last 20% of the training file (the
@@ -58,8 +59,9 @@ For each attack, `--samples` (150) consecutive scored rows are explained:
 For each manipulated feature, the rank among all features (1 = top) gives four numbers:
 `rank_first` (at the first explained row), `rank_mean`, `rank_best` (over the rows) and
 `rank_tavg` (rank of the time-averaged, row-normalised scores). The `ensemble` method is
-the sum of the normalised scores of `--ensemble` (default MSE, SM, LEMNA: Fung et al.'s
-"slice" average). Because of what LEMNA measures (below), `--ensemble MSE SM` leaves it out.
+the sum of the normalised scores of `--ensemble` (default: those of MSE, SM, LEMNA that
+are run; over the rows all of them explained). Fung et al.'s "slice" average was MSE, SM
+and their LEMNA: `--ensemble MSE SM LEMNA-FUNG` reproduces it.
 
 ```sh
 python3 main_attribution.py --model-dir models/swatchrono_cnn_s7                 # all attacks, 6 methods
@@ -84,7 +86,7 @@ Options of `main_attribution.py` (all of `--help`):
 | `--timing` | `ideal real` | from the attack start, from the first alarm |
 | `--samples` | 150 | consecutive rows explained per attack (stopping at the attack end) |
 | `--ensemble` | those of `MSE SM LEMNA` in `--methods` | methods averaged into `ensemble`; `--ensemble` alone: none |
-| `--lemna-solver` | `fung` | `fung`: the computation of Fung et al.'s code; `exact`: the L1 problem to convergence (see LEMNA below) |
+| `--lemna-rows` | 20 | LEMNA explains only the first N rows of each attack (5 to 20 s per row on a CPU); 0: all of them |
 | `--series` | – | an attacked series (below) |
 | `--out` | `outputs/attribution/<model>/<dataset>/<clean or series>` | output folder (`:` of `TEP:<m>` becomes `_`; a series gives `<its folder>_<its file name>`) |
 | `--save-full` | off | also save the attributions over the input window, `full_<method>/<attack id>` in `scores_<timing>.npz` |
@@ -109,10 +111,10 @@ another feature; with a purified series, whether the defense gives the attributi
   skipped one row between window and target; ours predict the next row).
 * `EG` follows the definition (Erion et al.): the gradient times (input − baseline),
   averaged. The original multiplied the averaged gradient by the input.
-* `LEMNA`: Fung et al.'s code fits `pygflasso.MultiTaskGFLasso` (graph-guided fused
-  lasso, identity task graph, 100 iterations). `fung_gflasso` repeats that computation
-  in code of this repository (`pygflasso` has no licence and is not copied); it gives
-  the same numbers to rounding (tested on a stored result of `pygflasso`).
+* `LEMNA`: Fung et al.'s LEMNA is not LEMNA and does not explain the detector (next
+  section). `LEMNA` here is the method of the LEMNA paper; theirs is `LEMNA-FUNG`
+  (`fung_gflasso`, the same numbers as their `pygflasso` call to rounding, tested on a
+  stored result of `pygflasso`, which has no licence and is not copied).
 * Ranks: ties count against the feature (an all-zero attribution ranks it last); the
   original broke ties by `np.argsort` order.
 * Rows: the explained rows stop at the end of the attack (the original went on into
@@ -124,30 +126,56 @@ another feature; with a purified series, whether the defense gives the attributi
   ranks under each other's name.
 * `LIME` and the counterfactual score generators are not ported.
 
-## LEMNA: what it measures
+## LEMNA: the method of the paper, and what Fung et al.'s code computes instead
 
-The smoothing proximal gradient method behind the original LEMNA takes steps of size
-1/L, where L includes (λ² + 2γ²)/μ with μ = 1/(2 · columns · tasks): about 8 · 10^5
-for a window of 50 rows of 51 SWaT features, 3 · 10^6 for 200 rows of 53 TEP features,
-so 100 steps from zero barely leave the first gradient, X'Y. On the TEP (a CNN, window of 200 rows × 53 features), the per-feature
-LEMNA scores of the original computation correlate **1.000** with X'Y and with the
-absolute input values: LEMNA as computed for the paper ranks the features by the size
-of their (standardised) values in the window, not by how the detector responds to them.
-Solved to convergence (`--lemna-solver exact`), the same L1 problem keeps 6 to 16 of the
-10,600 coefficients and the manipulated feature has none, so it ranks last. Neither is
-the LEMNA of Guo et al. (CCS 2018, a mixture regression with a fused lasso over time).
-`--lemna-solver fung` (default) reproduces the paper; do not read it as a model
-explanation. The check is `tests/attribution/test_attribution.py`
-(`test_fung_gflasso_stays_at_the_first_gradient`).
+**What LEMNA is** (Guo et al., CCS 2018, Sections 4.2-4.3 and Appendix A; implemented
+from the paper in `attribution/lemna.py`, no code of the authors). Around the input x,
+N = 500 copies with a random subset of values nullified (0 in standardised units, the
+training mean), as LIME does; the anomaly score of each copy; a mixture of K = 6 linear
+regressions fitted by EM, where each regression's coefficients are estimated with a
+fused lasso that ties the coefficients of the same feature at adjacent rows (the paper's
+answer to the dependency between time steps); the component with the largest
+responsibility for x is the local model. Two adaptations, both documented in the module:
+the fused lasso in its penalised form with λ = √(n log p), the value of the third-party
+code that calls R's `genlasso` (the paper gives the constrained form); and the
+attribution is coefficient × value, the change of the local model's score if that value
+were nullified, because the features are readings of different size (the paper ranks the
+coefficients of byte or binary features; `lemna(..., output="coefficients")` gives
+them). Checked: the fused lasso solution is optimal (no small move lowers the
+objective) and a large penalty makes a feature's coefficients equal over time; EM
+recovers two known linear regimes and assigns the input to its own; on a detector whose
+error depends on one feature LEMNA ranks it first.
+
+**What Fung et al.'s code computes** (`LEMNA-FUNG`, kept only to reproduce the paper).
+It perturbs the input with Gaussian noise (σ 0.05), regresses the squared errors on
+the raw perturbed values with `pygflasso`'s graph-guided fused lasso and the identity
+task graph (so no fusion at all, no mixture), and keeps the task of the top-error
+feature. The smoothing proximal gradient solver takes steps of size 1/L, with L about
+8 · 10^5 for a window of 50 rows of 51 SWaT features and 3 · 10^6 for 200 rows of 53 TEP
+features, and stops after 100 steps: it barely leaves the first gradient, X'Y. Since the
+perturbations are small, X'Y is the input values times the mean error. On the TEP its
+per-feature scores correlate **1.000** with the absolute input values: it ranks the
+features by the size of their values in the window, not by their effect on the detector.
+It can look right on attacks that push the manipulated value far from normal (on
+`cons_p2s_s1` it ranks the manipulated feature 3rd), for that reason only. Results
+obtained with it, in the paper included, measure input magnitudes.
+(`test_fung_gflasso_stays_at_the_first_gradient`.)
+
+**Cost and a limit shared by every method.** LEMNA takes 5 to 20 s per row on a CPU (6
+weighted lasso fits per EM iteration, up to 20 iterations), hence `--lemna-rows`. Like
+every method here except `MSE`, it explains the score through the input window with
+the observed row held fixed (as Fung et al.): if the anomaly is only in the observed row,
+nullifying the history of the manipulated feature does not change the score and no
+window method can single it out; `MSE` does.
 
 ## Checks
 
 `tests/attribution/test_attribution.py`: gradients against finite differences (sequence,
 AE, LIN geometry); integrated and expected gradients sum to the change of the score
 (completeness); on a detector whose error depends only on the manipulated feature,
-every method except LEMNA ranks it first; the original LEMNA computation is
-reproduced and stays at the first gradient; the L1 fit satisfies its optimality
-conditions; ranks and
+every method ranks it first (LEMNA-FUNG excepted); LEMNA's fused lasso and mixture
+(above); the original LEMNA computation is reproduced and stays at the first gradient;
+ranks and
 timing statistics; `main_attribution.py` end to end, clean and under a (fake) attack.
 Not yet run on the real detectors and data.
 

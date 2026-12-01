@@ -47,20 +47,23 @@ def load_params(model_dir: str):
         return json.load(fd)
 
 
-def load_detector(model_dir: str):
-    jsons = sorted(glob.glob(os.path.join(model_dir, "*.json")))
-    jsons = [j for j in jsons if not os.path.basename(j).startswith(("defense", "calib"))]
-    if len(jsons) != 1:
-        raise SystemExit(f"{model_dir}: expected exactly one model .json, found {jsons}")
-    name = os.path.basename(jsons[0])[:-5]
-    h5 = os.path.join(model_dir, name + ".h5")
-    with open(jsons[0]) as fd:
-        params = json.load(fd)
-    model = tf.keras.models.load_model(h5, compile=False)
+def load_detector(model_dir: str, allow_baseline: bool = False):
+    """(model, model_type, history, params, name) of the detector in ``model_dir``
+    (detector/store.py). The model is the Keras model of a neural detector; an IPAL
+    baseline (baselines/) is returned only with ``allow_baseline`` (attribution), since
+    purification needs a differentiable detector."""
+    from detector.store import read
+    stored = read(model_dir)
+    if stored.is_baseline:
+        if not allow_baseline:
+            raise SystemExit(f"{model_dir}: {stored.model_type} is an IPAL baseline, not differentiable; this "
+                             "command needs a neural detector of main_train.py")
+        from baselines import load_baseline
+        return load_baseline(stored.json_path[:-5]), stored.model_type, stored.history, stored.params, stored.name
+    model = tf.keras.models.load_model(stored.model_path, compile=False)
     model.trainable = False
-    model_type = name.split("-")[0]
-    history = params.get("history")
-    return model, model_type, (int(history) if history else None), params, name
+    history = stored.params.get("history")
+    return model, stored.model_type, (int(history) if history else None), stored.params, stored.name
 
 
 def load_data(dataset: str):

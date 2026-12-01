@@ -39,6 +39,13 @@ def load_model_adapter(path: str) -> ModelAdapter:
     model_path = Path(path)
     if not model_path.exists():
         raise FileNotFoundError(f"Model path does not exist: {model_path}")
+    if model_path.suffix == ".json":  # an IPAL baseline (baselines/, main_train_baseline.py)
+        with model_path.open() as handle:
+            stored = json.load(handle)
+        if "baseline" not in stored:
+            raise RuntimeError(f"{model_path}: not a baseline; pass the .h5 of a neural detector")
+        from baselines import load_baseline
+        return ModelAdapter(load_baseline(str(model_path)[:-5]), None, "baselines.load_baseline")
 
     keras_error: Optional[Exception] = None
     try:

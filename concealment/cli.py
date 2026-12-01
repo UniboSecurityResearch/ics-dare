@@ -6,6 +6,7 @@ import argparse
 
 from adversarial.constants import POINT_MODELS as _POINT, SEQUENCE_MODELS as _SEQUENCE
 from data_loader import dataset_arg
+from detector.store import BASELINE_MODELS
 
 # the families of the attack suite: DNN and LIN are forecasters, not point models
 POINT_MODELS = tuple(sorted(_POINT))
@@ -24,8 +25,13 @@ def parse_args(argv=None) -> argparse.Namespace:
     g = p.add_argument_group("repository, model and data")
     g.add_argument("--dataset", required=True, type=dataset_arg,
                    help="a dataset name of data_loader.py (data/README.md)")
-    g.add_argument("--model-type", required=True, choices=sorted(POINT_MODELS + SEQUENCE_MODELS))
-    g.add_argument("--model-path", required=True, help="Victim detector (Keras .h5/SavedModel).")
+    g.add_argument("--model-dir", default=None,
+                   help="Folder of a trained detector (models/<run>/): sets the model, its type and history, "
+                        "theta, window and instance score from its .json (detector/store.py)")
+    g.add_argument("--model-type", default=None, choices=sorted(POINT_MODELS + SEQUENCE_MODELS + list(BASELINE_MODELS)),
+                   help="required without --model-dir")
+    g.add_argument("--model-path", default=None,
+                   help="Victim detector (Keras .h5/SavedModel); required without --model-dir.")
     g.add_argument("--history", type=int, default=None, help="History for CNN/DNN/GRU/LSTM (1 for LIN).")
     g.add_argument("--target-offset", type=int, choices=[0, 1], default=0,
                    help="0: history X[i-h:i] -> X[i], the models trained by main_train.py; "
@@ -49,8 +55,10 @@ def parse_args(argv=None) -> argparse.Namespace:
                    help="Scalar theta: best_theta from the model .json (preferred).")
     d.add_argument("--instance-threshold-percentile", type=float, default=None,
                    help="Reproduce theta on the validation split (0.95 or 95).")
-    d.add_argument("--detection-window", type=int, default=1)
-    d.add_argument("--instance-score", choices=["mean_mse", "max_mse"], default="mean_mse")
+    d.add_argument("--detection-window", type=int, default=None,
+                   help="default: best_window with --model-dir, else 1")
+    d.add_argument("--instance-score", choices=["mean_mse", "max_mse"], default=None,
+                   help="default: the detector's (max_mse for the IPAL baselines), else mean_mse")
 
     a = p.add_argument_group("attack")
     a.add_argument("--attack", choices=["replay", "autoencoder"], default="autoencoder")
@@ -106,6 +114,15 @@ def parse_args(argv=None) -> argparse.Namespace:
                     help="Do not clip continuous features to the training range.")
 
     args = p.parse_args(argv)
+    if args.model_dir:
+        from detector.store import apply_to_args, read
+        apply_to_args(args, read(args.model_dir), p)
+    elif not args.model_type or not args.model_path:
+        p.error("give --model-dir, or --model-type and --model-path")
+    if args.detection_window is None:
+        args.detection_window = 1
+    if args.instance_score is None:
+        args.instance_score = "mean_mse"
     if args.model_type in SEQUENCE_MODELS and (args.history is None or args.history <= 0):
         p.error("--history must be a positive integer for CNN/GRU/LSTM")
     if args.detection_window <= 0:

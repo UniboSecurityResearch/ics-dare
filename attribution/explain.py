@@ -22,10 +22,12 @@ one value per feature. The methods:
          (sigma = sqrt(0.1 (max - min)) of the window, 50 copies), times the input
   IG     integrated gradients from a baseline (the mean benign window), 200 steps
   EG     expected gradients (Erion et al.): baselines drawn from benign windows, 200 samples
-  LEMNA  the input perturbed 100 times (Gaussian, sigma 0.05), the squared errors
-         regressed on it with an L1 penalty, the coefficients of the feature with the
-         largest error; computed as in Fung et al.'s code, which in practice returns the
-         input values (see fung_gflasso and attribution/README.md)
+  LEMNA  LEMNA of Guo et al. (CCS 2018): 500 copies of the input with random cells
+         nullified, a mixture of 6 linear regressions with a fused lasso over time fitted
+         by EM, the coefficients of the component of the input (attribution/lemna.py)
+  LEMNA-FUNG  legacy: the computation called LEMNA in Fung et al.'s code, kept to
+         reproduce their numbers; it returns the input values, not an explanation
+         (fung_gflasso, attribution/README.md)
   SHAP   DeepSHAP (shap.DeepExplainer, optional dependency) of the prediction of the
          feature with the largest error
 """
@@ -39,7 +41,7 @@ import tensorflow as tf
 from adversarial.constants import ONE_STEP_MODELS, POINT_MODELS
 from adversarial.errors import history_index_matrix_np
 
-METHODS = ("MSE", "SM", "SG", "IG", "EG", "LEMNA", "SHAP")
+METHODS = ("MSE", "SM", "SG", "IG", "EG", "LEMNA", "LEMNA-FUNG", "SHAP")
 GRADIENT_METHODS = ("SM", "SG", "IG", "EG")
 
 
@@ -53,8 +55,12 @@ def aggregate(attribution: np.ndarray) -> np.ndarray:
 class DetectorExplainer:
     """The attribution methods for one detector of this repository.
 
-    ``model`` is the Keras model of the detector (purification.common.load_detector);
-    ``baseline`` (L, d) the IG baseline (the mean benign window) and ``background``
+    ``model`` is the Keras model of the detector (purification.common.load_detector), or
+    an IPAL baseline (baselines/): its window is the ``history`` rows before the scored
+    row AND the row itself (a baseline judges the row instead of predicting it), its
+    per-feature scores replace the squared errors and its score is their maximum; only
+    the methods without gradients (MSE, LEMNA, LEMNA-FUNG) apply to it.
+    ``baseline`` (L, d) is the IG baseline (the mean benign window) and ``background``
     (B, L, d) the benign windows EG and SHAP draw from (``benign_windows``,
     ``background_subset``)."""
 
@@ -63,8 +69,12 @@ class DetectorExplainer:
                  batch: int = 1024, seed: int = 0):
         self.model = model
         self.model_type = model_type
-        self.one_row = model_type in POINT_MODELS or model_type in ONE_STEP_MODELS
-        self.length = 1 if self.one_row else int(history)
+        self.is_baseline = hasattr(model, "feature_scores")
+        self.one_row = not self.is_baseline and (model_type in POINT_MODELS or model_type in ONE_STEP_MODELS)
+        if self.is_baseline:
+            self.length = int(model.history) + 1
+        else:
+            self.length = 1 if self.one_row else int(history)
         self.batch = int(batch)
         self.rng = np.random.default_rng(seed)
         self.baseline = None if baseline is None else np.asarray(baseline, dtype=np.float32)
@@ -75,6 +85,8 @@ class DetectorExplainer:
     @property
     def first_row(self) -> int:
         """First row of a test file the detector can score."""
+        if self.is_baseline:
+            return self.length - 1
         if self.model_type in POINT_MODELS:
             return 0
         return self.length
@@ -84,6 +96,8 @@ class DetectorExplainer:
         rows = np.asarray(rows, dtype=np.int64)
         if np.any(rows < self.first_row) or np.any(rows >= len(x)):
             raise ValueError(f"rows outside [{self.first_row}, {len(x)})")
+        if self.is_baseline:  # x[r - history .. r], the row included
+            return np.asarray(x[history_index_matrix_np(rows + 1, self.length, 0)], dtype=np.float32)
         if self.model_type in POINT_MODELS:
             return np.asarray(x[rows][:, None, :], dtype=np.float32)
         return np.asarray(x[history_index_matrix_np(rows, self.length, 0)], dtype=np.float32)
@@ -101,11 +115,17 @@ class DetectorExplainer:
         return np.concatenate(outs, axis=0)
 
     def errors(self, inp: np.ndarray, observed: np.ndarray) -> np.ndarray:
-        """Squared error of every feature (n, d); its mean is the anomaly score."""
+        """Squared error of every feature (n, d); its mean is the anomaly score. For a
+        baseline: its per-feature scores of the last row of each window (the observed
+        row is the last row of the window)."""
+        if self.is_baseline:
+            last = np.array([self.length - 1])
+            return np.stack([self.model.feature_scores(np.asarray(w, dtype=np.float64), last)[0] for w in inp])
         return np.square(self.predict(inp) - np.asarray(observed, dtype=np.float32))
 
     def score(self, inp: np.ndarray, observed: np.ndarray) -> np.ndarray:
-        return self.errors(inp, observed).mean(axis=1)
+        e = self.errors(inp, observed)
+        return e.max(axis=1) if self.is_baseline else e.mean(axis=1)
 
     def _gradients(self, inp: tf.Tensor, observed: tf.Tensor) -> tf.Tensor:
         with tf.GradientTape() as tape:
@@ -116,6 +136,9 @@ class DetectorExplainer:
 
     def gradients(self, inp: np.ndarray, observed: np.ndarray) -> np.ndarray:
         """Gradient of each instance's score w.r.t. its input window, (n, L, d)."""
+        if self.is_baseline:
+            raise ValueError(f"{self.model_type} is not differentiable: SM, SG, IG, EG and SHAP need a neural "
+                             "detector (use MSE, LEMNA, LEMNA-FUNG)")
         inp = np.asarray(inp, dtype=np.float32)
         observed = np.broadcast_to(np.asarray(observed, dtype=np.float32), (len(inp), inp.shape[-1]))
         outs = [self._grad_fn(tf.constant(inp[i:i + self.batch]), tf.constant(observed[i:i + self.batch])).numpy()
@@ -126,7 +149,8 @@ class DetectorExplainer:
     def explain(self, method: str, inp: np.ndarray, observed: np.ndarray, **kw) -> np.ndarray:
         """Attributions of ``n`` instances: (n, d) for MSE, (n, L, d) otherwise."""
         fn = {"MSE": self.mse, "SM": self.saliency, "SG": self.smoothgrad, "IG": self.integrated_gradients,
-              "EG": self.expected_gradients, "LEMNA": self.lemna, "SHAP": self.shap}.get(method)
+              "EG": self.expected_gradients, "LEMNA": self.lemna, "LEMNA-FUNG": self.lemna_fung,
+              "SHAP": self.shap}.get(method)
         if fn is None:
             raise ValueError(f"unknown method {method!r} ({', '.join(METHODS)})")
         return fn(np.asarray(inp, dtype=np.float32), np.asarray(observed, dtype=np.float32), **kw)
@@ -171,25 +195,30 @@ class DetectorExplainer:
             out[i] = np.mean(g * (inp[i][None] - base), axis=0)
         return out
 
-    def lemna(self, inp, observed, samples: int = 100, noise: float = 0.05, solver: str = "fung"):
-        """Perturb the input, regress the squared errors of every feature on the perturbed
-        inputs with an L1 penalty, keep the coefficients of the top-error feature.
+    def lemna(self, inp, observed, samples: int = 500, components: int = 6, max_iter: int = 20,
+              output: str = "contribution"):
+        """LEMNA (Guo et al., CCS 2018) of the anomaly score: attribution/lemna.py."""
+        from .lemna import lemna
+        out = np.empty_like(inp)
+        for i in range(len(inp)):
+            obs = observed[i]
+            out[i] = lemna(lambda xs: self.score(xs, np.broadcast_to(obs, (len(xs), inp.shape[-1]))),
+                           inp[i], samples=samples, components=components, max_iter=max_iter, rng=self.rng,
+                           output=output)
+        return out
 
-        solver "fung" (default) repeats the computation of Fung et al.'s code
-        (``fung_gflasso``); "exact" solves the same L1 problem to convergence
-        (``l1_linear_fit``). The two differ completely: attribution/README.md, LEMNA."""
-        if solver not in ("fung", "exact"):
-            raise ValueError(f"LEMNA solver {solver!r}: fung or exact")
+    def lemna_fung(self, inp, observed, samples: int = 100, noise: float = 0.05):
+        """Legacy: what Fung et al.'s code calls LEMNA. Gaussian perturbations of the
+        input, the squared errors of all features regressed on them with
+        ``fung_gflasso`` (their pygflasso call), the coefficients of the top-error
+        feature. Kept to reproduce the paper; it is proportional to the input values and
+        does not explain the detector (attribution/README.md)."""
         out = np.empty_like(inp)
         for i in range(len(inp)):
             top = int(np.argmax(self.errors(inp[i][None], observed[i][None])[0]))
             pert = inp[i][None] + noise * self.rng.standard_normal((samples,) + inp[i].shape).astype(np.float32)
             errors = self.errors(pert, np.broadcast_to(observed[i], (samples, inp.shape[-1])))
-            x = pert.reshape(samples, -1)
-            if solver == "fung":
-                coef = fung_gflasso(x, errors)[:-1, top]
-            else:
-                coef = l1_linear_fit(x, errors[:, top], 2.0)[:-1]
+            coef = fung_gflasso(pert.reshape(samples, -1), errors)[:-1, top]
             out[i] = coef.reshape(inp[i].shape)
         return out
 
@@ -231,7 +260,8 @@ def fung_gflasso(x: np.ndarray, y: np.ndarray, lam: float = 1.0, gamma: float = 
     max_iter steps or when the mean change of B is at most tol. L is in the millions for
     any realistic window, so the 100 steps stay near the first gradient: the result is
     proportional to X'Y, i.e. to the input values (attribution/README.md). Checked
-    against pygflasso to rounding (largest eigenvalue from X X', the same number)."""
+    against pygflasso to rounding (largest eigenvalue from X X', the same number).
+    Used only by the legacy method LEMNA-FUNG."""
     xb = np.hstack([np.asarray(x, dtype=np.float64), np.ones((len(x), 1))])
     y = np.asarray(y, dtype=np.float64)
     if y.ndim == 1:
@@ -255,25 +285,6 @@ def fung_gflasso(x: np.ndarray, y: np.ndarray, lam: float = 1.0, gamma: float = 
             break
         b_prev = b
     return b
-
-
-def l1_linear_fit(x: np.ndarray, y: np.ndarray, l1: float) -> np.ndarray:
-    """Coefficients (input columns, then a bias) minimising
-    0.5 ||[x 1] w - y||^2 + l1 ||w||_1 (the bias is penalised too), to convergence.
-
-    The problem fung_gflasso stands for: with the identity task graph the fusion term
-    of the graph-guided fused lasso is gamma ||W||_1, so the penalty is
-    (lambda + gamma) ||W||_1 = 2 ||W||_1 and the tasks are independent. Solved by
-    coordinate descent (scikit-learn). With the inputs not centred and this penalty it
-    keeps a handful of coefficients (LEMNA --lemna-solver exact)."""
-    from sklearn.linear_model import Lasso
-
-    x = np.asarray(x, dtype=np.float64)
-    design = np.hstack([x, np.ones((len(x), 1))])
-    # scikit-learn's objective is (1 / 2n) ||y - Xw||^2 + alpha ||w||_1
-    fit = Lasso(alpha=l1 / len(x), fit_intercept=False, max_iter=20000, tol=1e-4)
-    fit.fit(design, np.asarray(y, dtype=np.float64))
-    return fit.coef_
 
 
 def benign_windows(explainer: DetectorExplainer, x_train: np.ndarray, count: int = 5000,

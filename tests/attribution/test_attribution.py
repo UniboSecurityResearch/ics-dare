@@ -9,7 +9,8 @@ tf = pytest.importorskip("tensorflow")
 
 import attack_table  # noqa: E402
 from attribution import (DetectorExplainer, aggregate, ensemble, explain_rows, first_detection,  # noqa: E402
-                         fung_gflasso, l1_linear_fit, normalise, rank_of, sample_rows, timing_ranks)
+                         fung_gflasso, normalise, rank_of, sample_rows, timing_ranks)
+from attribution.lemna import FusedDesign, fit_mixture, nullified_samples, weighted_fused_lasso  # noqa: E402
 
 H, D = 5, 4
 
@@ -107,7 +108,7 @@ def attacked_series():
     return x
 
 
-@pytest.mark.parametrize("method", ["MSE", "SM", "SG", "IG", "EG"])
+@pytest.mark.parametrize("method", ["MSE", "SM", "SG", "IG", "EG", "LEMNA"])
 def test_methods_find_the_manipulated_feature(method):
     ex = DetectorExplainer(mean_forecaster(), "CNN", H, seed=0)
     benign = ex.inputs(series(seed=5), np.arange(H, 60))
@@ -116,13 +117,62 @@ def test_methods_find_the_manipulated_feature(method):
     assert rank_of(aggregate(attr)[0], 2) == 1
 
 
-def test_lemna_shapes_and_solvers():
+def test_lemna_fung_shapes():
     ex = DetectorExplainer(mean_forecaster(), "CNN", H, seed=0)
-    for solver in ("fung", "exact"):
-        attr = explain_rows(ex, attacked_series(), [30, 31], ["LEMNA"], {"LEMNA": {"solver": solver}})["LEMNA"]
-        assert attr.shape == (2, H, D) and np.all(np.isfinite(attr))
-    with pytest.raises(ValueError):
-        explain_rows(ex, attacked_series(), [30], ["LEMNA"], {"LEMNA": {"solver": "other"}})
+    attr = explain_rows(ex, attacked_series(), [30, 31], ["LEMNA-FUNG"])["LEMNA-FUNG"]
+    assert attr.shape == (2, H, D) and np.all(np.isfinite(attr))
+
+
+def test_nullified_samples():
+    rng = np.random.default_rng(0)
+    x = np.ones((4, 3))
+    xs = nullified_samples(x, 50, rng)
+    assert xs.shape == (51, 4, 3) and np.array_equal(xs[0], x)
+    zeros = (xs[1:] == 0).reshape(50, -1).sum(axis=1)
+    assert zeros.min() >= 1 and zeros.max() <= 12 and set(np.unique(xs)) <= {0.0, 1.0}
+
+
+def test_fused_lasso_is_optimal():
+    """The reparametrised solution beats every small move of the coefficients, and a
+    large penalty makes the coefficients of a feature equal over time."""
+    rng = np.random.default_rng(1)
+    x = rng.standard_normal((60, 5, 2))
+    beta_true = np.array([[1.0, 0.0]] * 3 + [[1.0, 2.0]] * 2)
+    y = (x * beta_true).sum(axis=(1, 2)) + 0.3 + 0.01 * rng.standard_normal(60)
+    w = rng.uniform(0.2, 1.0, 60)
+    lam = 0.5
+    design = FusedDesign(x)
+    beta, b0, fitted = weighted_fused_lasso(design, y, w, lam)
+    assert np.allclose(fitted, (x * beta).sum(axis=(1, 2)) + b0)
+
+    def objective(bt, b):
+        r = y - (x * bt).sum(axis=(1, 2)) - b
+        return 0.5 * np.sum(w * r ** 2) + lam * np.abs(np.diff(bt, axis=0)).sum()
+
+    best = objective(beta, b0)
+    for _ in range(200):
+        d = rng.standard_normal(beta.shape) * 1e-3
+        assert objective(beta + d, b0 + rng.standard_normal() * 1e-3) >= best - 1e-6
+    flat, _, _ = weighted_fused_lasso(design, y, w, 1e4)
+    assert np.allclose(np.diff(flat, axis=0), 0, atol=1e-6)
+
+
+def test_mixture_recovers_two_linear_regimes():
+    """Samples from two linear models (y = 5 x_5 + 1 or y = 3 x_10 - 2): EM recovers both,
+    and the sample from the first regime gets the first model (LEMNA's choice of the
+    component of x)."""
+    rng = np.random.default_rng(0)
+    xs = rng.standard_normal((400, 1, 20))
+    regime = rng.random(400) < 0.5
+    regime[0] = True
+    y = np.where(regime, 5.0 * xs[:, 0, 5] + 1.0, 3.0 * xs[:, 0, 10] - 2.0)
+    betas, intercepts, z = fit_mixture(xs, y, components=2, lam=0.0, rng=np.random.default_rng(1))
+    found = sorted((round(float(b[0, 5]), 2), round(float(b[0, 10]), 2), round(float(c), 2))
+                   for b, c in zip(betas, intercepts))
+    assert found == [(0.0, 3.0, -2.0), (5.0, 0.0, 1.0)]
+    chosen = int(np.argmax(z[0]))
+    assert betas[chosen][0, 5] == pytest.approx(5.0, abs=1e-6)
+    assert np.mean((z[:, chosen] > 0.5) == regime) > 0.99
 
 
 # pygflasso.MultiTaskGFLasso(np.identity(3), max_iter=100, tol=1e-5).fit(X, Y) as called by
@@ -153,22 +203,6 @@ def test_fung_gflasso_stays_at_the_first_gradient():
     w = fung_gflasso(x, y)
     first = np.hstack([x, np.ones((100, 1))]).T @ y
     assert np.corrcoef(w[:, 0], first[:, 0])[0, 1] > 0.999
-
-
-def test_l1_fit_satisfies_the_optimality_conditions():
-    rng = np.random.default_rng(0)
-    x = rng.standard_normal((80, 12))
-    y = 3 * x[:, 2] - 2 * x[:, 7] + 0.5 + 0.1 * rng.standard_normal(80)
-    lam = 2.0
-    w = l1_linear_fit(x, y, lam)
-    design = np.hstack([x, np.ones((80, 1))])
-    grad = design.T @ (design @ w - y)
-    for j in range(len(w)):
-        if abs(w[j]) > 1e-8:
-            assert grad[j] == pytest.approx(-lam * np.sign(w[j]), abs=1e-2)
-        else:
-            assert abs(grad[j]) <= lam + 1e-2
-    assert np.argsort(-np.abs(w[:-1]))[:2].tolist() == [2, 7]
 
 
 def test_ranks():
@@ -211,7 +245,7 @@ def test_main_attribution_end_to_end(tmp_path, monkeypatch):
              attack_table.Attack(id=5, doc=(5,), start=320, end=330, attack_points=("P2_SCO",))]
     model = mean_forecaster()
     monkeypatch.setattr(common, "load_detector",
-                        lambda d: (model, "CNN", H, {"best_theta": 1.5, "best_window": 1}, "CNN-TOY"))
+                        lambda d, **kw: (model, "CNN", H, {"best_theta": 1.5, "best_window": 1}, "CNN-TOY"))
     monkeypatch.setattr(common, "load_data", lambda ds: (x_train, x_test, y, cols))
     monkeypatch.setattr(common, "git_state", lambda: {})
     monkeypatch.setattr(attack_table, "has_table", lambda ds: True)
@@ -220,7 +254,7 @@ def test_main_attribution_end_to_end(tmp_path, monkeypatch):
 
     out = tmp_path / "attr"
     assert main_attribution.main(["--model-dir", "models/toy", "--methods", "MSE", "SM", "IG", "LEMNA",
-                                  "--samples", "10", "--out", str(out), "--batch", "64"]) == 0
+                                  "--samples", "10", "--lemna-rows", "4", "--out", str(out), "--batch", "64"]) == 0
     ranks = list(csv.DictReader(open(out / "ranks.csv")))
     ideal = {(r["attack"], r["method"]): r for r in ranks if r["timing"] == "ideal"}
     assert ideal[("1", "MSE")]["rank_first"] == "1" and ideal[("1", "SM")]["rank_first"] == "1"
@@ -235,6 +269,8 @@ def test_main_attribution_end_to_end(tmp_path, monkeypatch):
     assert config["ensemble"] == ["MSE", "SM", "LEMNA"]  # Fung et al.'s average, all three requested
     with np.load(out / "scores_ideal.npz") as z:
         assert z["MSE/1"].shape == (10, 4) and z["rows/1"].tolist() == list(range(100, 110))
+        assert z["LEMNA/1"].shape == (4, 4) and z["ensemble/1"].shape == (4, 4)  # --lemna-rows 4
+    assert {r["samples"] for r in ranks if r["method"] == "LEMNA"} == {"4"}
     summary = list(csv.DictReader(open(out / "summary.csv")))
     assert {(r["timing"], r["method"]) for r in summary} >= {("ideal", "MSE"), ("real", "SM")}
 

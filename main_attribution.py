@@ -65,12 +65,13 @@ def parse_args(argv=None):
                     help="explain the attacks that start in this part of the test file (splits.py)")
     ap.add_argument("--timing", nargs="+", choices=["ideal", "real"], default=["ideal", "real"])
     ap.add_argument("--samples", type=int, default=150, help="consecutive rows explained per attack")
-    ap.add_argument("--lemna-solver", choices=["fung", "exact"], default="fung",
-                    help="fung: the computation of Fung et al.'s code (reproduces the paper; in practice the "
-                         "input values, attribution/README.md); exact: the same L1 problem solved to convergence")
+    ap.add_argument("--lemna-rows", type=int, default=20,
+                    help="LEMNA explains only the first N of the --samples rows of each attack (about 5-20 s "
+                         "per row on the CPU); 0: all of them")
     ap.add_argument("--ensemble", nargs="*", default=None,
                     help="methods averaged into the 'ensemble' ranking (all must be in --methods); default: "
-                         "those of MSE SM LEMNA (Fung et al.'s average) that are in --methods, if at least two; "
+                         "those of MSE SM LEMNA that are in --methods, if at least two (Fung et al. averaged "
+                         "MSE SM and their LEMNA: --ensemble MSE SM LEMNA-FUNG); "
                          "--ensemble with no name: none"),
     ap.add_argument("--series", default=None,
                     help="explain an attacked series instead of the clean test file: changed_rows.npz "
@@ -108,8 +109,8 @@ def detector_flags(model, model_type, history, params, x, batch) -> np.ndarray:
     from adversarial.targets import valid_target_bounds
     first, last = valid_target_bounds(model_type, len(x), history, 0)
     idx = np.arange(first, last, dtype=np.int64)
-    errors = model_errors_numpy(adapter, x, model_type, idx, history, 0, batch)
-    scores = instance_detection_scores(errors, "mean_mse")
+    errors = model_errors_numpy(adapter, x, model_type, idx, history if history is not None else 0, 0, batch)
+    scores = instance_detection_scores(errors, "max_mse" if params.get("instance_score") == "max" else "mean_mse")
     flagged = np.zeros(len(x), dtype=bool)
     flagged[idx] = repo_cached_detect(scores, float(params["best_theta"]), int(params["best_window"]),
                                       model_type, "same")
@@ -133,6 +134,14 @@ def select_attacks(args, n_rows):
 def main(argv=None) -> int:
     args = parse_args(argv)
     from purification.common import git_state, load_data, load_detector
+    model, model_type, history, params, name = load_detector(args.model_dir, allow_baseline=True)
+    if hasattr(model, "feature_scores"):  # IPAL baselines are not differentiable
+        gradient = [m for m in args.methods if m in ("SM", "SG", "IG", "EG", "SHAP")]
+        if args.methods == ["MSE", "SM", "SG", "IG", "EG", "LEMNA"]:  # the default
+            args.methods = ["MSE", "LEMNA"]
+        elif gradient:
+            raise SystemExit(f"{model_type} is not differentiable: {gradient} need a neural detector "
+                             "(MSE, LEMNA and LEMNA-FUNG apply)")
     if args.ensemble is None:
         args.ensemble = [m for m in ("MSE", "SM", "LEMNA") if m in args.methods]
         if len(args.ensemble) < 2:
@@ -143,7 +152,6 @@ def main(argv=None) -> int:
     if not attack_table.has_table(args.dataset):
         raise SystemExit(f"{args.dataset}: attribution needs the attacked features (attack_table.py)")
     started = time.time()
-    model, model_type, history, params, name = load_detector(args.model_dir)
     x_train, x_test, y_test, cols = load_data(args.dataset)
     problems = attack_table.check(args.dataset, infer_attack_labels(args.dataset, y_test))
     if problems:
@@ -186,10 +194,16 @@ def main(argv=None) -> int:
             if len(rows) == 0:
                 continue
             t0 = time.time()
-            attributions = explain_rows(explainer, x, rows, args.methods, {"LEMNA": {"solver": args.lemna_solver}})
+            heavy = [m for m in args.methods if m == "LEMNA"]
+            attributions = explain_rows(explainer, x, rows, [m for m in args.methods if m not in heavy])
+            if heavy:
+                few = rows[:args.lemna_rows] if args.lemna_rows > 0 else rows
+                attributions.update(explain_rows(explainer, x, few, heavy))
+            attributions = {m: attributions[m] for m in args.methods}
             scores = {m: aggregate(v) for m, v in attributions.items()}
-            if args.ensemble:
-                scores["ensemble"] = ensemble([scores[m] for m in args.ensemble])
+            if args.ensemble:  # over the rows every method explained (LEMNA may explain fewer)
+                common = min(len(scores[m]) for m in args.ensemble)
+                scores["ensemble"] = ensemble([scores[m][:common] for m in args.ensemble])
             saved[f"rows/{a.id}"] = rows
             for m, v in scores.items():
                 saved[f"{m}/{a.id}"] = v.astype(np.float32)
@@ -209,7 +223,7 @@ def main(argv=None) -> int:
                         timing=timing, attack=a.id, doc="+".join(map(str, a.doc)), feature=f,
                         pattern=m_info["pattern"], magnitude=m_info["magnitude"], multi=len(a.manipulated) > 1,
                         feature_type="actuator" if k in actuators else "sensor", attack_rows=a.length,
-                        first_row=int(rows[0]), delay=int(rows[0] - a.start), samples=len(rows), method=method,
+                        first_row=int(rows[0]), delay=int(rows[0] - a.start), samples=len(v), method=method,
                         n_features=len(cols), **timing_ranks(v, k)))
             rank_rows += this_attack
             ranks = {m: [r["rank_first"] for r in this_attack if r["method"] == m] for m in scores}

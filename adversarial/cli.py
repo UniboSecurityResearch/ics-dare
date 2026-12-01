@@ -9,6 +9,7 @@ import argparse
 from .attacks import ATTACK_CHOICES
 from .constants import POINT_MODELS, SEQUENCE_MODELS
 from data_loader import dataset_arg
+from detector.store import BASELINE_MODELS
 
 
 def parse_args() -> argparse.Namespace:
@@ -29,14 +30,23 @@ def parse_args() -> argparse.Namespace:
              "TEP:<manipulation> (data/README.md)",
     )
     io.add_argument(
+        "--model-dir",
+        default=None,
+        help="Folder of a trained detector (models/<run>/): sets --model-path, --model-type, --history, "
+             "--instance-threshold (best_theta), --detection-window (best_window) and --instance-score "
+             "from its .json (detector/store.py). The way to name a detector; the options below are "
+             "for models outside the repository's layout.",
+    )
+    io.add_argument(
         "--model-type",
-        required=True,
-        choices=sorted(POINT_MODELS | SEQUENCE_MODELS),
+        default=None,
+        choices=sorted(POINT_MODELS | SEQUENCE_MODELS | set(BASELINE_MODELS)),
+        help="Required without --model-dir.",
     )
     io.add_argument(
         "--model-path",
-        required=True,
-        help="Keras .h5/.keras/SavedModel path or a pickle exposing predict().",
+        default=None,
+        help="Keras .h5/.keras/SavedModel path or a pickle exposing predict(). Required without --model-dir.",
     )
     io.add_argument(
         "--history",
@@ -234,7 +244,7 @@ def parse_args() -> argparse.Namespace:
     threshold.add_argument(
         "--detection-window",
         type=int,
-        default=1,
+        default=None,
         help=(
             "Consecutive-timestep window `w` of the scalar detector, exactly as each "
             "model's cached_detect(): a timestep is flagged only if `w` consecutive "
@@ -292,11 +302,12 @@ def parse_args() -> argparse.Namespace:
     threshold.add_argument(
         "--instance-score",
         choices=["mean_mse", "max_mse"],
-        default="mean_mse",
+        default=None,
         help=(
             "Aggregation of per-feature squared errors into the per-instance score used "
-            "for the detection decision AND for theta reproduction. The repository "
-            "detector uses the MEAN (main_train.py); 'max_mse' is non-standard."
+            "for the detection decision AND for theta reproduction. Default: the detector's "
+            "own (with --model-dir: mean_mse for the neural detectors of main_train.py, max_mse "
+            "for the IPAL baselines; otherwise mean_mse)."
         ),
     )
 
@@ -444,6 +455,15 @@ def parse_args() -> argparse.Namespace:
                           help="Returned series in eligible protocol; both checkpoints are saved, as "
                                "best_*_changed_rows.npz (and the full best_*_scaled.npy with --save-series full).")
     args = parser.parse_args()
+    if args.model_dir:
+        from detector.store import apply_to_args, read
+        apply_to_args(args, read(args.model_dir), parser)
+    elif not args.model_type or not args.model_path:
+        parser.error("give --model-dir, or --model-type and --model-path")
+    if args.detection_window is None:
+        args.detection_window = 1
+    if args.instance_score is None:
+        args.instance_score = "mean_mse"
     if args.eligible_protocol:
         if args.goal != "evasion":
             parser.error("--eligible-protocol requires --goal evasion")

@@ -48,19 +48,17 @@ def detector_decisions(model_dir, dataset, batch_size=4096, gru_rule="same"):
     window, flagged (bool per test row), attack (bool per test row, the labels) and
     first, last: the rows [first, last) the model scores (sequence models need a
     history before their first row)."""
-    jsons = sorted(glob.glob(os.path.join(model_dir, "*.json")))
-    if not jsons:
+    from detector.store import read
+    if not glob.glob(os.path.join(model_dir, "*.json")):
         print(f"SKIP {model_dir}: no .json")
         return None
-    params = json.load(open(jsons[0]))
-    name = os.path.basename(jsons[0])[:-5]
-    model_type = name.split("-")[0]
-    theta = float(params["best_theta"])
-    window = int(params["best_window"])
-    history = None if model_type in POINT_MODELS else int(params["history"])
+    stored = read(model_dir)  # a neural detector or an IPAL baseline
+    name, model_type = stored.name, stored.model_type
+    theta, window = stored.theta, stored.window
+    history = None if model_type in POINT_MODELS else int(stored.history or 0)
     target_offset = 0
 
-    adapter = load_model_adapter(os.path.join(model_dir, name + ".h5"))
+    adapter = load_model_adapter(stored.model_path)
     scaler = load_scaler(dataset)
     x_test, labels, _ = load_test_data(dataset, scaler=scaler)
     x_test = np.asarray(x_test, dtype=np.float32)
@@ -69,7 +67,7 @@ def detector_decisions(model_dir, dataset, batch_size=4096, gru_rule="same"):
     first, last = valid_target_bounds(model_type, len(x_test), history, target_offset)
     idx = np.arange(first, last, dtype=np.int64)
     errors = model_errors_numpy(adapter, x_test, model_type, idx, history, target_offset, batch_size)
-    scores = instance_detection_scores(errors, "mean_mse")
+    scores = instance_detection_scores(errors, stored.instance_score)
     flagged = np.zeros(len(x_test), dtype=bool)
     flagged[idx] = repo_cached_detect(scores, theta, window, model_type, gru_rule)
     return dict(name=name, model_type=model_type, theta=theta, window=window,

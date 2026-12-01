@@ -86,6 +86,12 @@ def model_errors_numpy(
     target_offset: int,
     batch_size: int,
 ) -> np.ndarray:
+    scorer = getattr(adapter.predictor, "feature_scores", None)
+    if scorer is not None:
+        # IPAL baselines (baselines/): per-feature anomaly scores of the rows, computed
+        # from x_series[r - history : r + 1]; they take the place of the squared errors
+        return np.asarray(scorer(np.asarray(x_series), np.asarray(target_indices, dtype=np.int64)),
+                          dtype=np.float32)
     all_errors: List[np.ndarray] = []
     for start in range(0, len(target_indices), batch_size):
         idx = target_indices[start : start + batch_size]
