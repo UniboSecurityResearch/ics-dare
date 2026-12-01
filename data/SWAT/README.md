@@ -2,7 +2,8 @@ This dataset contains processing for a 6 stage water treatment process, collecte
 Contains 77 sensors/actuators, and 6 labeled cyber-attacks.
 
 Request and download the SWAT dataset from: 
-https://itrust.sutd.edu.sg/itrust-labs_datasets/dataset_info/
+https://www.sutd.edu.sg/itrust/request-for-datasets/ (form with an institutional e-mail address;
+procedure and terms in `../README.md`)
 
 - This code is currently only based on the first SWAT dataset (SWaT.A1 & A2_Dec 2015).
 - From the first SWAT dataset, access the `Physical` directory and find the following two files:

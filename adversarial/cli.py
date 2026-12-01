@@ -8,6 +8,7 @@ import argparse
 
 from .attacks import ATTACK_CHOICES
 from .constants import POINT_MODELS, SEQUENCE_MODELS
+from data_loader import dataset_arg
 
 
 def parse_args() -> argparse.Namespace:
@@ -23,7 +24,9 @@ def parse_args() -> argparse.Namespace:
     io.add_argument(
         "--dataset",
         required=True,
-        choices=["BATADAL", "SWAT", "SWAT-CLEAN", "WADI", "WADI-CLEAN"],
+        type=dataset_arg,
+        help="BATADAL, SWAT, SWAT-CLEAN, WADI, WADI-CLEAN, HAI, TEP, BATADAL-2, BATADAL-2-WB or "
+             "TEP:<manipulation> (data/README.md)",
     )
     io.add_argument(
         "--model-type",

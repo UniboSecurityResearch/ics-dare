@@ -86,7 +86,8 @@ def load_model_adapter(path: str) -> ModelAdapter:
 
 
 def load_scaler(dataset: str) -> Any:
-    path = Path("models") / f"{dataset}_scaler.pkl"
+    from data_loader import base_dataset  # BATADAL-2 and TEP:<m> use the scaler of BATADAL / TEP
+    path = Path("models") / f"{base_dataset(dataset)}_scaler.pkl"
     if not path.exists():
         raise FileNotFoundError(
             f"Missing {path}. Train a repository model first so data_loader.py saves "

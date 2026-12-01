@@ -1,9 +1,11 @@
 """The attacks of the test files (the dataset's own attacks, not the adversarial ones of
 adversarial/): rows, documentation numbers, attacked components.
 
-One table per dataset, ``data/<DATASET>/attacks.json`` (SWaT, WADI and BATADAL; the
--CLEAN variants use the same test file and the same table). Each attack is one labelled
-run of the processed test file:
+One table per test file: ``data/<DATASET>/attacks.json`` for SWaT, WADI, BATADAL and
+HAI (the -CLEAN variants use the same test file and the same table),
+``data/BATADAL/attacks_2.json`` for BATADAL-2 and BATADAL-2-WB, and for the TEP
+manipulations of Fung et al. a table built from the name of the manipulation
+(``tep_attack``). Each attack is one labelled run of the test file:
 
   id             the attack number of the dataset documentation (the first one when two
                  documented attacks form one run, e.g. SWaT 10 and 11); the same id as
@@ -43,7 +45,54 @@ TABLES = {
     "WADI": ROOT / "data" / "WADI" / "attacks.json",
     "WADI-CLEAN": ROOT / "data" / "WADI" / "attacks.json",
     "BATADAL": ROOT / "data" / "BATADAL" / "attacks.json",
+    "BATADAL-2": ROOT / "data" / "BATADAL" / "attacks_2.json",
+    "BATADAL-2-WB": ROOT / "data" / "BATADAL" / "attacks_2.json",
+    "HAI": ROOT / "data" / "HAI" / "attacks.json",
 }
+
+# TEP manipulations (Fung et al., NDSS 2024; data/TEP/README.md): the manipulated feature
+# changes for two hours, rows 10000-14000 of the 96001 (2000 rows per hour, label set by
+# the simulator's process_matlab_TEP.py). Name: <pattern>_<magnitude>_<location>, e.g.
+# cons_p2s_s1: pattern cons / csum / line; magnitude p2s = +2, m2s = -2, p3s = +3,
+# p5s = +5 standard deviations; location s<k> = measurement k, a<k> = manipulated
+# variable k of the simulator. "TEP" alone is the manipulation cons_p2s_s1.
+TEP_ATTACK_ROWS = (10000, 14000)
+TEP_PATTERNS = ("cons", "csum", "line")
+
+
+def tep_manipulation(dataset: str) -> str:
+    """The TEP manipulation of a dataset name ("TEP" or "TEP:<manipulation>")."""
+    if dataset == "TEP":
+        from data_loader import TEP_DEFAULT_MANIPULATION
+        return TEP_DEFAULT_MANIPULATION
+    if dataset.startswith("TEP:"):
+        return dataset[4:]
+    raise ValueError(f"{dataset!r} is not a TEP dataset")
+
+
+def tep_attack(manipulation: str) -> "Attack":
+    """The attack of one TEP manipulation, from its name."""
+    from data_loader import TEP_COLUMNS
+    try:
+        pattern, magnitude, location = manipulation.split("_")
+        sign = {"p": 1, "m": -1}[magnitude[0]]
+        if magnitude[-1] != "s":
+            raise ValueError
+        size = sign * int(magnitude[1:-1])
+        number = int(location[1:])
+        index = {"s": number - 1, "a": number + 40}[location[0]]  # Fung et al.'s attack_footer_to_sensor_idx
+        feature = TEP_COLUMNS[index]
+    except (ValueError, KeyError, IndexError):
+        raise ValueError(f"not a TEP manipulation name: {manipulation!r} (e.g. cons_p2s_s1)") from None
+    if pattern not in TEP_PATTERNS:
+        raise ValueError(f"unknown TEP pattern {pattern!r} ({', '.join(TEP_PATTERNS)})")
+    start, end = TEP_ATTACK_ROWS
+    return Attack(id=1, doc=(1,), start=start, end=end,
+                  description=f"{pattern} manipulation of {feature} ({location}), {size:+d} standard deviations, "
+                              f"two hours",
+                  attack_points=(feature,), targets=(feature,),
+                  manipulations=({"feature": feature, "pattern": pattern, "magnitude": size},),
+                  note=f"TEP manipulation {manipulation} (Fung et al., NDSS 2024)")
 
 
 @dataclass(frozen=True)
@@ -74,11 +123,13 @@ class Attack:
 
 
 def has_table(dataset: str) -> bool:
-    return dataset in TABLES
+    return dataset in TABLES or dataset == "TEP" or dataset.startswith("TEP:")
 
 
 def table(dataset: str) -> List[Attack]:
     """The attacks of ``dataset`` in row order. ValueError for a dataset without a table."""
+    if dataset == "TEP" or dataset.startswith("TEP:"):
+        return [tep_attack(tep_manipulation(dataset))]
     try:
         path = TABLES[dataset]
     except KeyError:

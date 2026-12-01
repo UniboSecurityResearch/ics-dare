@@ -18,7 +18,8 @@
 #   sbatch --array=0-5 --export=ALL,MODELS="models/swatchrono_*_s7",METHODS="MSE SM IG" slurm/attribution.sbatch
 #   sbatch --export=ALL,MODELS=models/swatchrono_cnn_s7,SERIES=outputs/adversarial/.../changed_rows.npz \
 #       slurm/attribution.sbatch                                     # attribution under attack
-# Results: $OUT/<model>/<clean | series>/{ranks.csv,summary.csv,scores_*.npz,config.json,log.txt}.
+# Results: $OUT/<model>/<dataset>/<clean | series>/{ranks.csv,summary.csv,scores_*.npz,config.json,log.txt};
+# python3 -m tools.attribution_summary $OUT merges them. TEP manipulations: tep_manipulations.sbatch.
 
 set -euo pipefail
 REPO="${REPO:-${SLURM_SUBMIT_DIR:-$PWD}}"   # the folder sbatch was called from: the repository root
@@ -45,10 +46,10 @@ git diff > "$OUT/code_changes.patch"
 for D in "${DIRS[@]}"; do
     NAME=$(basename "$D")
     if [[ -n "$SERIES" ]]; then
-        DEST="$OUT/$NAME/$(basename "$(dirname "$SERIES")")_$(basename "$SERIES" .npz)"
+        DEST="$OUT/$NAME/${DATASET//:/_}/$(basename "$(dirname "$SERIES")")_$(basename "$SERIES" .npz)"
         EXTRA=(--series "$SERIES")
     else
-        DEST="$OUT/$NAME/clean"
+        DEST="$OUT/$NAME/${DATASET//:/_}/clean"
         EXTRA=()
     fi
     mkdir -p "$DEST"

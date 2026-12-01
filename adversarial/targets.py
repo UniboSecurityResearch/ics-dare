@@ -34,13 +34,15 @@ def infer_attack_labels(dataset: str, labels: np.ndarray) -> np.ndarray:
                 return numeric > 0
         return np.char.find(text, "attack") >= 0
 
-    if dataset == "BATADAL" and numeric is not None:
+    if dataset.startswith("BATADAL") and numeric is not None:
         return numeric > 0
     if dataset.startswith("WADI") and numeric is not None:
         unique = set(np.unique(numeric).tolist())
         if unique.issubset({-1.0, 1.0}):
             return numeric < 0
         return numeric > 0
+    if numeric is not None and set(np.unique(numeric).tolist()).issubset({0.0, 1.0}):
+        return numeric > 0  # HAI (attack), TEP (Atk): 0 normal, 1 attack
     return (
         (np.char.find(text, "attack") >= 0)
         | (np.char.find(text, "anomal") >= 0)
@@ -48,14 +50,15 @@ def infer_attack_labels(dataset: str, labels: np.ndarray) -> np.ndarray:
     )
 
 
-_ACTUATOR_PATTERN = re.compile(r"^(P|MV|UV)\d+$|^STATUS_|_STATUS$", re.IGNORECASE)
+_ACTUATOR_PATTERN = re.compile(r"^(P|MV|UV)\d+$|^STATUS_|_STATUS$|\(MV\)$", re.IGNORECASE)
 
 
 def actuator_indices(sensor_cols: Sequence[str]) -> List[int]:
     """Indices of actuator features: SWaT pumps, motorised valves and UV units (P101,
     MV201, UV401, ...), WADI pump/valve states (1_MV_001_STATUS, 1_P_001_STATUS, ...)
-    and BATADAL pump/valve STATUS_* columns. Flow readings (FIT*, FLOW_*) are sensors
-    and stay modifiable; so do WADI's continuous valve commands (*_CO)."""
+    BATADAL pump/valve STATUS_* columns and the TEP manipulated variables ("... (MV)").
+    Flow readings (FIT*, FLOW_*) are sensors and stay modifiable; so do WADI's continuous
+    valve commands (*_CO). HAI's points are not classified (all modifiable)."""
     return [i for i, name in enumerate(sensor_cols) if _ACTUATOR_PATTERN.search(str(name))]
 
 

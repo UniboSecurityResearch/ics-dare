@@ -1,14 +1,50 @@
-### Datasets
+# Datasets
 
-Each of the provided datasets lives in its own directory here.  
-For most of the datasets, the files are too large and cannot be version controlled with git.  
-Enter any of the directories provided for a description on how to obtain and process the data.   
+**No dataset is in this repository** (except the small BATADAL archive inherited from the
+original code): every user obtains each dataset from its owner, under the owner's terms,
+and prepares it with the scripts here. Git ignores every data file under `data/`; only
+the preparation scripts, the READMEs and the attack tables (`*/attacks*.json`, which hold
+rows and names, never a reading of a plant) are tracked.
 
-### Attack tables
+| Dataset | Process | Access | Where | Licence / terms | Size | Prepare | Names in the code |
+|---|---|---|---|---|---|---|---|
+| SWaT (A1, Dec 2015) | water treatment, 6 stages | **request** (iTrust form, see below) | iTrust, SUTD | iTrust terms of usage: no redistribution | – | `SWAT/README.md` | `SWAT`, `SWAT-CLEAN` |
+| WADI (A1, Oct 2017) | water distribution | **request** (same form) | iTrust, SUTD | iTrust terms of usage | – | `WADI/README.md` | `WADI`, `WADI-CLEAN` |
+| BATADAL (Erba et al.'s 15-minute re-simulation) | water distribution (C-Town, EPANET) | included: `BATADAL.tar.gz` | this repository (from the original code) | see below | 7 MB | `tar -xvf BATADAL.tar.gz` | `BATADAL` (attacks 1-7), `BATADAL-2` (8-14), `BATADAL-2-WB` (8-14 concealed) |
+| HAI 21.03 | boiler, turbine, water treatment + HIL simulator | **open download** | [github.com/icsdataset/hai](https://github.com/icsdataset/hai) | public; cite Shin et al. (see `HAI/README.md`) | 190 MB (gzip) | `python3 data/HAI/prepare_HAI.py` | `HAI` |
+| TEP manipulations (Fung et al.) | chemical process (Tennessee Eastman) | **open download** | [KiltHub, doi 10.1184/R1/23805552](https://doi.org/10.1184/R1/23805552) and [pwwl/ics-anomaly-attribution](https://github.com/pwwl/ics-anomaly-attribution) | CC BY 4.0 (manipulations); Apache-2.0 repository (training file) | 7 GB archive, 24 GB extracted + 83 MB | `python3 data/TEP/prepare_TEP.py` | `TEP`, `TEP:<manipulation>` |
 
-`SWAT/attacks.json`, `WADI/attacks.json` and `BATADAL/attacks.json` describe every
-labelled attack of the processed test file (read them with `attack_table.py` in the
-repository root):
+Run every preparation command from the repository root; each one checks the files it
+reads (hashes, or the labels against the attack table) and says what to do next.
+
+## SWaT and WADI: how to request them
+
+1. Fill in the form at **<https://www.sutd.edu.sg/itrust/request-for-datasets/>**: full
+   name, university or organisation (no abbreviations), **institutional e-mail address**
+   (personal addresses are refused), the datasets (tick SWaT and WADI), organisation
+   category (academia/research), region, and acceptance of the
+   [terms of usage](https://www.sutd.edu.sg/itrust/itrust-labs/datasets/terms-of-usage/).
+2. iTrust answers within about three working days with a download link.
+3. The terms forbid redistribution: **every person requests the data**, students
+   included; do not pass the files on, do not put them in a repository or a shared
+   folder outside the cluster account of who requested them.
+4. Download the files named in `SWAT/README.md` (SWaT.A1 & A2_Dec 2015, folder
+   `Physical`) and `WADI/README.md` (WADI.A1_9 Oct 2017), check them with `hash_*.py`,
+   process them with `process_*.py`.
+5. Papers that use them must credit "iTrust, Centre for Research in Cyber Security,
+   Singapore University of Technology and Design".
+
+## HAI and TEP
+
+Open datasets: `HAI/README.md` and `TEP/README.md` (download, check, prepare, train a
+detector, cite).
+
+## Attack tables
+
+`SWAT/attacks.json`, `WADI/attacks.json`, `BATADAL/attacks.json`,
+`BATADAL/attacks_2.json` and `HAI/attacks.json` describe every labelled attack of the
+test file (read them with `attack_table.py` in the repository root; the TEP table is
+built from the name of the manipulation):
 
 | Key | Content | Source |
 |---|---|---|
@@ -23,15 +59,18 @@ BATADAL: the files of `BATADAL.tar.gz` are not the original hourly BATADAL but i
 with the original names L_Tk -> PRESSURE_Tk, F_PUk -> FLOW_PUk, S_PUk -> STATUS_PUk).
 `test_dataset_1.csv`, the test file of this repository, holds BATADAL's attacks 1-7 in
 the documented order and duration (within one hour) but not at the documented times;
-`test_dataset_2.csv` holds attacks 8-14 and `test_whitebox_attack.csv` the same series
-with Erba et al.'s white-box concealment: neither is loaded by `data_loader.py` yet.
-Pattern and magnitude of the BATADAL manipulations are not documented.
+`test_dataset_2.csv` (dataset `BATADAL-2`) holds attacks 8-14 and
+`test_whitebox_attack.csv` (`BATADAL-2-WB`) the same series after Erba et al.'s white-box
+concealment, computed against their own autoencoder: a ready-made transfer test of
+concealment for the detectors trained on `BATADAL` (same training file and scaler).
+Evaluate them on the whole file (`--parts all`). Pattern and magnitude of the BATADAL
+manipulations are not documented.
 
 They hold no reading of the plant. IPAL's WADI attack 9 is a day early (the documented
 date 10/10/17 is a typo for 10/11/17, see `../wadi-corrections.md`); the rows here are the
 corrected ones.
 
-### BATADAL
+## BATADAL
 
 For the BATADAL dataset, the smallest dataset and the one used in the demo, we have provided a tar file at `BATADAL.tar.gz`.
 Simply unpack this file with:

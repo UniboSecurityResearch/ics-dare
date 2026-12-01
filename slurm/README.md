@@ -36,6 +36,7 @@ Without `--mail-user`, Slurm sends the notifications to the submitting user.
 | `retune_thresholds.sbatch` | re-chooses threshold and window of each detector; must reproduce the stored values |
 | `per_attack_chrono.sbatch` | per-attack detection of the 18 detectors, no attacker |
 | `evaluate_detectors.sbatch` | IPAL-style evaluation (`evaluation/README.md`) of trained detectors, no attacker (`MODELS=`, `PARTS=`, `OUT=`) |
+| `tep_manipulations.sbatch` | the TEP manipulations of Fung et al. against TEP detectors: IPAL metrics and attribution of each manipulation, spread over an array job (`sbatch --array=0-19 --export=ALL,MODELS="models/tep_*" slurm/tep_manipulations.sbatch`) |
 | `attribution.sbatch` | attribution of the alarms to the manipulated features (`attribution/README.md`), one detector per array task: `sbatch --array=0-17 slurm/attribution.sbatch` (`MODELS=`, `METHODS=`, `SAMPLES=`, `SERIES=` for an attacked series, `OUT=`) |
 | `swat_sweep.sbatch` | evasion sweep: 15 detectors x 6 budgets (array 0-89); `SWEEP_MODELS=lin` for the linear model |
 | `final_round.sh` | launcher: retune, per-attack detection, CorrShift FEVA, linear model |

@@ -27,6 +27,20 @@ __pycache__/
 # Local datasets (data/BATADAL.tar.gz unpacks here); the attack table is tracked
 data/BATADAL/*
 !data/BATADAL/attacks.json
+!data/BATADAL/attacks_2.json
+# Never commit a dataset (data/README.md says how to obtain each one): only the
+# preparation scripts, the READMEs and the attack tables of data/ are tracked
+data/HAI/*
+!data/HAI/README.md
+!data/HAI/prepare_HAI.py
+!data/HAI/attacks.json
+data/TEP/*
+!data/TEP/README.md
+!data/TEP/prepare_TEP.py
+data/*/*.csv
+data/*/*.csv.gz
+data/*/*.xlsx
+data/*/*.tar.gz
 
 # PyInstaller
 #  Usually these files are written by a python script from a template

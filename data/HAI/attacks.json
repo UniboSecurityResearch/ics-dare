@@ -1,0 +1,1879 @@
+{
+ "dataset": "HAI",
+ "version": "hai-21.03",
+ "test_file": "data/HAI/HAI_test.csv (test1..test5 of hai-21.03 in this order, data/HAI/prepare_HAI.py)",
+ "files": [
+  {
+   "file": "hai-21.03/test1.csv.gz",
+   "start": 0,
+   "end": 43201
+  },
+  {
+   "file": "hai-21.03/test2.csv.gz",
+   "start": 43201,
+   "end": 162002
+  },
+  {
+   "file": "hai-21.03/test3.csv.gz",
+   "start": 162002,
+   "end": 270003
+  },
+  {
+   "file": "hai-21.03/test4.csv.gz",
+   "start": 270003,
+   "end": 309604
+  },
+  {
+   "file": "hai-21.03/test5.csv.gz",
+   "start": 309604,
+   "end": 402005
+  }
+ ],
+ "sources": {
+  "rows": "the 'attack' labels of hai-21.03 test1..test5 concatenated; start inclusive, end exclusive",
+  "doc": "HAI does not number its attacks: ids are those of ipal_datasets, 1..50 in time order",
+  "description_attack_points_ipal": "ipal_datasets (github.com/ipal-ids/ipal_datasets, commit 2fae854, MIT licence): HAI/attacks.json, the attack points of the HAI 21.03 documentation; ipal start/end are its timestamps (the local times of the files read as UTC+2), inclusive",
+  "targets_manipulations": "the attack points that are columns of the data (P2_AutoSD, P2_SCO and P2_LCV01D are not recorded); pattern and magnitude are in the HAI technical manual, not here",
+  "time": "first and last row of the attack, the 'time' column of the files"
+ },
+ "attacks": [
+  {
+   "id": 1,
+   "doc": [
+    1
+   ],
+   "start": 2111,
+   "end": 2303,
+   "description": "",
+   "attack_points": [
+    "P1_B2016"
+   ],
+   "targets": [
+    "P1_B2016"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B2016",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "1",
+     "start": 1594128911,
+     "end": 1594129102
+    }
+   ],
+   "time": [
+    "2020-07-07 15:35:11",
+    "2020-07-07 15:38:22"
+   ]
+  },
+  {
+   "id": 2,
+   "doc": [
+    2
+   ],
+   "start": 8891,
+   "end": 8989,
+   "description": "",
+   "attack_points": [
+    "P1_B3005"
+   ],
+   "targets": [
+    "P1_B3005"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B3005",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "2",
+     "start": 1594135691,
+     "end": 1594135788
+    }
+   ],
+   "time": [
+    "2020-07-07 17:28:11",
+    "2020-07-07 17:29:48"
+   ]
+  },
+  {
+   "id": 3,
+   "doc": [
+    3
+   ],
+   "start": 14351,
+   "end": 14541,
+   "description": "",
+   "attack_points": [
+    "P1_LCV01D"
+   ],
+   "targets": [
+    "P1_LCV01D"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_LCV01D",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "3",
+     "start": 1594141151,
+     "end": 1594141340
+    }
+   ],
+   "time": [
+    "2020-07-07 18:59:11",
+    "2020-07-07 19:02:20"
+   ]
+  },
+  {
+   "id": 4,
+   "doc": [
+    4
+   ],
+   "start": 19266,
+   "end": 19326,
+   "description": "",
+   "attack_points": [
+    "P2_SCO"
+   ],
+   "targets": [],
+   "manipulations": [],
+   "ipal": [
+    {
+     "id": "4",
+     "start": 1594146066,
+     "end": 1594146125
+    }
+   ],
+   "time": [
+    "2020-07-07 20:21:06",
+    "2020-07-07 20:22:05"
+   ],
+   "note": "attack points not recorded in the data: P2_SCO"
+  },
+  {
+   "id": 5,
+   "doc": [
+    5
+   ],
+   "start": 21801,
+   "end": 21890,
+   "description": "",
+   "attack_points": [
+    "P2_AutoSD"
+   ],
+   "targets": [],
+   "manipulations": [],
+   "ipal": [
+    {
+     "id": "5",
+     "start": 1594148601,
+     "end": 1594148689
+    }
+   ],
+   "time": [
+    "2020-07-07 21:03:21",
+    "2020-07-07 21:04:49"
+   ],
+   "note": "attack points not recorded in the data: P2_AutoSD"
+  },
+  {
+   "id": 6,
+   "doc": [
+    6
+   ],
+   "start": 46021,
+   "end": 46104,
+   "description": "",
+   "attack_points": [
+    "P2_VTR02"
+   ],
+   "targets": [
+    "P2_VTR02"
+   ],
+   "manipulations": [
+    {
+     "feature": "P2_VTR02",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "6",
+     "start": 1594302420,
+     "end": 1594302502
+    }
+   ],
+   "time": [
+    "2020-07-09 15:47:00",
+    "2020-07-09 15:48:22"
+   ]
+  },
+  {
+   "id": 7,
+   "doc": [
+    7
+   ],
+   "start": 52681,
+   "end": 53103,
+   "description": "",
+   "attack_points": [
+    "P1_B2016",
+    "P1_PIT01"
+   ],
+   "targets": [
+    "P1_B2016",
+    "P1_PIT01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B2016",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_PIT01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "7",
+     "start": 1594309080,
+     "end": 1594309501
+    }
+   ],
+   "time": [
+    "2020-07-09 17:38:00",
+    "2020-07-09 17:45:01"
+   ]
+  },
+  {
+   "id": 8,
+   "doc": [
+    8
+   ],
+   "start": 57547,
+   "end": 57564,
+   "description": "",
+   "attack_points": [
+    "P1_LCV01D"
+   ],
+   "targets": [
+    "P1_LCV01D"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_LCV01D",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "8",
+     "start": 1594313946,
+     "end": 1594313962
+    }
+   ],
+   "time": [
+    "2020-07-09 18:59:06",
+    "2020-07-09 18:59:22"
+   ]
+  },
+  {
+   "id": 9,
+   "doc": [
+    9
+   ],
+   "start": 61801,
+   "end": 62060,
+   "description": "",
+   "attack_points": [
+    "P1_B3005",
+    "P1_FT03"
+   ],
+   "targets": [
+    "P1_B3005",
+    "P1_FT03"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B3005",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_FT03",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "9",
+     "start": 1594318200,
+     "end": 1594318458
+    }
+   ],
+   "time": [
+    "2020-07-09 20:10:00",
+    "2020-07-09 20:14:18"
+   ]
+  },
+  {
+   "id": 10,
+   "doc": [
+    10
+   ],
+   "start": 65701,
+   "end": 65824,
+   "description": "",
+   "attack_points": [
+    "P1_B2016"
+   ],
+   "targets": [
+    "P1_B2016"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B2016",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "10",
+     "start": 1594322100,
+     "end": 1594322222
+    }
+   ],
+   "time": [
+    "2020-07-09 21:15:00",
+    "2020-07-09 21:17:02"
+   ]
+  },
+  {
+   "id": 11,
+   "doc": [
+    11
+   ],
+   "start": 72121,
+   "end": 72377,
+   "description": "",
+   "attack_points": [
+    "P1_FCV03D",
+    "P1_FT03"
+   ],
+   "targets": [
+    "P1_FCV03D",
+    "P1_FT03"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_FCV03D",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_FT03",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "11",
+     "start": 1594328520,
+     "end": 1594328775
+    }
+   ],
+   "time": [
+    "2020-07-09 23:02:00",
+    "2020-07-09 23:06:15"
+   ]
+  },
+  {
+   "id": 12,
+   "doc": [
+    12
+   ],
+   "start": 79681,
+   "end": 79749,
+   "description": "",
+   "attack_points": [
+    "P2_VTR01"
+   ],
+   "targets": [
+    "P2_VTR01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P2_VTR01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "12",
+     "start": 1594336080,
+     "end": 1594336147
+    }
+   ],
+   "time": [
+    "2020-07-10 01:08:00",
+    "2020-07-10 01:09:07"
+   ]
+  },
+  {
+   "id": 13,
+   "doc": [
+    13
+   ],
+   "start": 81182,
+   "end": 81443,
+   "description": "",
+   "attack_points": [
+    "P1_B3004",
+    "P1_LIT01"
+   ],
+   "targets": [
+    "P1_B3004",
+    "P1_LIT01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B3004",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_LIT01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "13",
+     "start": 1594337581,
+     "end": 1594337841
+    }
+   ],
+   "time": [
+    "2020-07-10 01:33:01",
+    "2020-07-10 01:37:21"
+   ]
+  },
+  {
+   "id": 14,
+   "doc": [
+    14
+   ],
+   "start": 86592,
+   "end": 86791,
+   "description": "",
+   "attack_points": [
+    "P1_B3004"
+   ],
+   "targets": [
+    "P1_B3004"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B3004",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "14",
+     "start": 1594342991,
+     "end": 1594343189
+    }
+   ],
+   "time": [
+    "2020-07-10 03:03:11",
+    "2020-07-10 03:06:29"
+   ]
+  },
+  {
+   "id": 15,
+   "doc": [
+    15
+   ],
+   "start": 95341,
+   "end": 95762,
+   "description": "",
+   "attack_points": [
+    "P1_PCV01D",
+    "P1_PIT01"
+   ],
+   "targets": [
+    "P1_PCV01D",
+    "P1_PIT01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_PCV01D",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_PIT01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "15",
+     "start": 1594351740,
+     "end": 1594352160
+    }
+   ],
+   "time": [
+    "2020-07-10 05:29:00",
+    "2020-07-10 05:36:00"
+   ]
+  },
+  {
+   "id": 16,
+   "doc": [
+    16
+   ],
+   "start": 103867,
+   "end": 103912,
+   "description": "",
+   "attack_points": [
+    "P2_AutoSD"
+   ],
+   "targets": [],
+   "manipulations": [],
+   "ipal": [
+    {
+     "id": "16",
+     "start": 1594360266,
+     "end": 1594360310
+    }
+   ],
+   "time": [
+    "2020-07-10 07:51:06",
+    "2020-07-10 07:51:50"
+   ],
+   "note": "attack points not recorded in the data: P2_AutoSD"
+  },
+  {
+   "id": 17,
+   "doc": [
+    17
+   ],
+   "start": 108782,
+   "end": 108934,
+   "description": "",
+   "attack_points": [
+    "P2_AutoSD",
+    "P2_SIT01"
+   ],
+   "targets": [
+    "P2_SIT01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P2_SIT01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "17",
+     "start": 1594365181,
+     "end": 1594365332
+    }
+   ],
+   "time": [
+    "2020-07-10 09:13:01",
+    "2020-07-10 09:15:32"
+   ],
+   "note": "attack points not recorded in the data: P2_AutoSD"
+  },
+  {
+   "id": 18,
+   "doc": [
+    18
+   ],
+   "start": 114544,
+   "end": 114798,
+   "description": "",
+   "attack_points": [
+    "P1_LCV01D",
+    "P1_LIT01"
+   ],
+   "targets": [
+    "P1_LCV01D",
+    "P1_LIT01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_LCV01D",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_LIT01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "18",
+     "start": 1594370943,
+     "end": 1594371196
+    }
+   ],
+   "time": [
+    "2020-07-10 10:49:03",
+    "2020-07-10 10:53:16"
+   ]
+  },
+  {
+   "id": 19,
+   "doc": [
+    19
+   ],
+   "start": 121872,
+   "end": 122024,
+   "description": "",
+   "attack_points": [
+    "P1_PCV01D"
+   ],
+   "targets": [
+    "P1_PCV01D"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_PCV01D",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "19",
+     "start": 1594378271,
+     "end": 1594378422
+    }
+   ],
+   "time": [
+    "2020-07-10 12:51:11",
+    "2020-07-10 12:53:42"
+   ]
+  },
+  {
+   "id": 20,
+   "doc": [
+    20
+   ],
+   "start": 130265,
+   "end": 130416,
+   "description": "",
+   "attack_points": [
+    "P2_SCO",
+    "P2_SIT01"
+   ],
+   "targets": [
+    "P2_SIT01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P2_SIT01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "20",
+     "start": 1594386664,
+     "end": 1594386814
+    }
+   ],
+   "time": [
+    "2020-07-10 15:11:04",
+    "2020-07-10 15:13:34"
+   ],
+   "note": "attack points not recorded in the data: P2_SCO"
+  },
+  {
+   "id": 21,
+   "doc": [
+    21
+   ],
+   "start": 132007,
+   "end": 132072,
+   "description": "",
+   "attack_points": [
+    "P1_FCV03D"
+   ],
+   "targets": [
+    "P1_FCV03D"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_FCV03D",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "21",
+     "start": 1594388406,
+     "end": 1594388470
+    }
+   ],
+   "time": [
+    "2020-07-10 15:40:06",
+    "2020-07-10 15:41:10"
+   ]
+  },
+  {
+   "id": 22,
+   "doc": [
+    22
+   ],
+   "start": 134525,
+   "end": 134709,
+   "description": "",
+   "attack_points": [
+    "P2_RTR"
+   ],
+   "targets": [
+    "P2_RTR"
+   ],
+   "manipulations": [
+    {
+     "feature": "P2_RTR",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "22",
+     "start": 1594390924,
+     "end": 1594391107
+    }
+   ],
+   "time": [
+    "2020-07-10 16:22:04",
+    "2020-07-10 16:25:07"
+   ]
+  },
+  {
+   "id": 23,
+   "doc": [
+    23
+   ],
+   "start": 141674,
+   "end": 141773,
+   "description": "",
+   "attack_points": [
+    "P1_FCV03D"
+   ],
+   "targets": [
+    "P1_FCV03D"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_FCV03D",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "23",
+     "start": 1594398073,
+     "end": 1594398171
+    }
+   ],
+   "time": [
+    "2020-07-10 18:21:13",
+    "2020-07-10 18:22:51"
+   ]
+  },
+  {
+   "id": 24,
+   "doc": [
+    24
+   ],
+   "start": 152704,
+   "end": 152823,
+   "description": "",
+   "attack_points": [
+    "P3_LCP01D"
+   ],
+   "targets": [
+    "P3_LCP01D"
+   ],
+   "manipulations": [
+    {
+     "feature": "P3_LCP01D",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "24",
+     "start": 1594409103,
+     "end": 1594409221
+    }
+   ],
+   "time": [
+    "2020-07-10 21:25:03",
+    "2020-07-10 21:27:01"
+   ]
+  },
+  {
+   "id": 25,
+   "doc": [
+    25
+   ],
+   "start": 158164,
+   "end": 158283,
+   "description": "",
+   "attack_points": [
+    "P2_LCV01D"
+   ],
+   "targets": [],
+   "manipulations": [],
+   "ipal": [
+    {
+     "id": "25",
+     "start": 1594414563,
+     "end": 1594414681
+    }
+   ],
+   "time": [
+    "2020-07-10 22:56:03",
+    "2020-07-10 22:58:01"
+   ],
+   "note": "attack points not recorded in the data: P2_LCV01D"
+  },
+  {
+   "id": 26,
+   "doc": [
+    26
+   ],
+   "start": 211868,
+   "end": 212000,
+   "description": "",
+   "attack_points": [
+    "P1_LCV01D",
+    "P1_B3005"
+   ],
+   "targets": [
+    "P1_LCV01D",
+    "P1_B3005"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_LCV01D",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_B3005",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "26",
+     "start": 1594641066,
+     "end": 1594641197
+    }
+   ],
+   "time": [
+    "2020-07-13 13:51:06",
+    "2020-07-13 13:53:17"
+   ]
+  },
+  {
+   "id": 27,
+   "doc": [
+    27
+   ],
+   "start": 217262,
+   "end": 217683,
+   "description": "",
+   "attack_points": [
+    "P1_B2016",
+    "P1_PIT01",
+    "P1_B3005"
+   ],
+   "targets": [
+    "P1_B2016",
+    "P1_PIT01",
+    "P1_B3005"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B2016",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_PIT01",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_B3005",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "27",
+     "start": 1594646460,
+     "end": 1594646880
+    }
+   ],
+   "time": [
+    "2020-07-13 15:21:00",
+    "2020-07-13 15:28:00"
+   ]
+  },
+  {
+   "id": 28,
+   "doc": [
+    28
+   ],
+   "start": 227470,
+   "end": 227659,
+   "description": "",
+   "attack_points": [
+    "P1_PCV01D",
+    "P1_LCV01D"
+   ],
+   "targets": [
+    "P1_PCV01D",
+    "P1_LCV01D"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_PCV01D",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_LCV01D",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "28",
+     "start": 1594656668,
+     "end": 1594656856
+    }
+   ],
+   "time": [
+    "2020-07-13 18:11:08",
+    "2020-07-13 18:14:16"
+   ]
+  },
+  {
+   "id": 29,
+   "doc": [
+    29
+   ],
+   "start": 237184,
+   "end": 237290,
+   "description": "",
+   "attack_points": [
+    "P2_AutoSD",
+    "P2_VTR01"
+   ],
+   "targets": [
+    "P2_VTR01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P2_VTR01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "29",
+     "start": 1594666382,
+     "end": 1594666487
+    }
+   ],
+   "time": [
+    "2020-07-13 20:53:02",
+    "2020-07-13 20:54:47"
+   ],
+   "note": "attack points not recorded in the data: P2_AutoSD"
+  },
+  {
+   "id": 30,
+   "doc": [
+    30
+   ],
+   "start": 238982,
+   "end": 239066,
+   "description": "",
+   "attack_points": [
+    "P2_SCO",
+    "P2_VTR02"
+   ],
+   "targets": [
+    "P2_VTR02"
+   ],
+   "manipulations": [
+    {
+     "feature": "P2_VTR02",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "30",
+     "start": 1594668180,
+     "end": 1594668263
+    }
+   ],
+   "time": [
+    "2020-07-13 21:23:00",
+    "2020-07-13 21:24:23"
+   ],
+   "note": "attack points not recorded in the data: P2_SCO"
+  },
+  {
+   "id": 31,
+   "doc": [
+    31
+   ],
+   "start": 248113,
+   "end": 248351,
+   "description": "",
+   "attack_points": [
+    "P1_B2016",
+    "P2_AutoSD"
+   ],
+   "targets": [
+    "P1_B2016"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B2016",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "31",
+     "start": 1594677311,
+     "end": 1594677548
+    }
+   ],
+   "time": [
+    "2020-07-13 23:55:11",
+    "2020-07-13 23:59:08"
+   ],
+   "note": "attack points not recorded in the data: P2_AutoSD"
+  },
+  {
+   "id": 32,
+   "doc": [
+    32
+   ],
+   "start": 255064,
+   "end": 255174,
+   "description": "",
+   "attack_points": [
+    "P1_FCV03D",
+    "P2_VTR01"
+   ],
+   "targets": [
+    "P1_FCV03D",
+    "P2_VTR01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_FCV03D",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P2_VTR01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "32",
+     "start": 1594684262,
+     "end": 1594684371
+    }
+   ],
+   "time": [
+    "2020-07-14 01:51:02",
+    "2020-07-14 01:52:51"
+   ]
+  },
+  {
+   "id": 33,
+   "doc": [
+    33
+   ],
+   "start": 262383,
+   "end": 262638,
+   "description": "",
+   "attack_points": [
+    "P1_LCV01D",
+    "P1_LIT01",
+    "P2_AutoSD"
+   ],
+   "targets": [
+    "P1_LCV01D",
+    "P1_LIT01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_LCV01D",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_LIT01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "33",
+     "start": 1594691581,
+     "end": 1594691835
+    }
+   ],
+   "time": [
+    "2020-07-14 03:53:01",
+    "2020-07-14 03:57:15"
+   ],
+   "note": "attack points not recorded in the data: P2_AutoSD"
+  },
+  {
+   "id": 34,
+   "doc": [
+    34
+   ],
+   "start": 272586,
+   "end": 272840,
+   "description": "",
+   "attack_points": [
+    "P1_PCV01D",
+    "P1_B3004",
+    "P1_LIT01"
+   ],
+   "targets": [
+    "P1_PCV01D",
+    "P1_B3004",
+    "P1_LIT01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_PCV01D",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_B3004",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_LIT01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "34",
+     "start": 1595932983,
+     "end": 1595933236
+    }
+   ],
+   "time": [
+    "2020-07-28 12:43:03",
+    "2020-07-28 12:47:16"
+   ]
+  },
+  {
+   "id": 35,
+   "doc": [
+    35
+   ],
+   "start": 276303,
+   "end": 276565,
+   "description": "",
+   "attack_points": [
+    "P1_B3005",
+    "P1_FT03",
+    "P2_LCV01D"
+   ],
+   "targets": [
+    "P1_B3005",
+    "P1_FT03"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B3005",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_FT03",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "35",
+     "start": 1595936700,
+     "end": 1595936961
+    }
+   ],
+   "time": [
+    "2020-07-28 13:45:00",
+    "2020-07-28 13:49:21"
+   ],
+   "note": "attack points not recorded in the data: P2_LCV01D"
+  },
+  {
+   "id": 36,
+   "doc": [
+    36
+   ],
+   "start": 284224,
+   "end": 284487,
+   "description": "",
+   "attack_points": [
+    "P1_B3004",
+    "P1_LIT01",
+    "P2_LCV01D"
+   ],
+   "targets": [
+    "P1_B3004",
+    "P1_LIT01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B3004",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_LIT01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "36",
+     "start": 1595944621,
+     "end": 1595944883
+    }
+   ],
+   "time": [
+    "2020-07-28 15:57:01",
+    "2020-07-28 16:01:23"
+   ],
+   "note": "attack points not recorded in the data: P2_LCV01D"
+  },
+  {
+   "id": 37,
+   "doc": [
+    37
+   ],
+   "start": 290705,
+   "end": 290963,
+   "description": "",
+   "attack_points": [
+    "P2_SCO",
+    "P2_SIT01",
+    "P1_LCV01D",
+    "P1_LIT01"
+   ],
+   "targets": [
+    "P2_SIT01",
+    "P1_LCV01D",
+    "P1_LIT01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P2_SIT01",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_LCV01D",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_LIT01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "37",
+     "start": 1595951102,
+     "end": 1595951359
+    }
+   ],
+   "time": [
+    "2020-07-28 17:45:02",
+    "2020-07-28 17:49:19"
+   ],
+   "note": "attack points not recorded in the data: P2_SCO"
+  },
+  {
+   "id": 38,
+   "doc": [
+    38
+   ],
+   "start": 301624,
+   "end": 301744,
+   "description": "",
+   "attack_points": [
+    "P2_AutoSD",
+    "P2_LCV01D"
+   ],
+   "targets": [],
+   "manipulations": [],
+   "ipal": [
+    {
+     "id": "38",
+     "start": 1595962021,
+     "end": 1595962140
+    }
+   ],
+   "time": [
+    "2020-07-28 20:47:01",
+    "2020-07-28 20:49:00"
+   ],
+   "note": "attack points not recorded in the data: P2_AutoSD, P2_LCV01D"
+  },
+  {
+   "id": 39,
+   "doc": [
+    39
+   ],
+   "start": 311164,
+   "end": 311336,
+   "description": "",
+   "attack_points": [
+    "P1_PCV01D",
+    "P2_VTR02"
+   ],
+   "targets": [
+    "P1_PCV01D",
+    "P2_VTR02"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_PCV01D",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P2_VTR02",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "39",
+     "start": 1596100560,
+     "end": 1596100731
+    }
+   ],
+   "time": [
+    "2020-07-30 11:16:00",
+    "2020-07-30 11:18:51"
+   ]
+  },
+  {
+   "id": 40,
+   "doc": [
+    40
+   ],
+   "start": 319207,
+   "end": 319465,
+   "description": "",
+   "attack_points": [
+    "P1_FCV03D",
+    "P1_FT03",
+    "P2_SCO"
+   ],
+   "targets": [
+    "P1_FCV03D",
+    "P1_FT03"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_FCV03D",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_FT03",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "40",
+     "start": 1596108603,
+     "end": 1596108860
+    }
+   ],
+   "time": [
+    "2020-07-30 13:30:03",
+    "2020-07-30 13:34:20"
+   ],
+   "note": "attack points not recorded in the data: P2_SCO"
+  },
+  {
+   "id": 41,
+   "doc": [
+    41
+   ],
+   "start": 328512,
+   "end": 328768,
+   "description": "",
+   "attack_points": [
+    "P1_B3004",
+    "P1_LIT01",
+    "P2_SCO"
+   ],
+   "targets": [
+    "P1_B3004",
+    "P1_LIT01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B3004",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_LIT01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "41",
+     "start": 1596117908,
+     "end": 1596118163
+    }
+   ],
+   "time": [
+    "2020-07-30 16:05:08",
+    "2020-07-30 16:09:23"
+   ],
+   "note": "attack points not recorded in the data: P2_SCO"
+  },
+  {
+   "id": 42,
+   "doc": [
+    42
+   ],
+   "start": 334504,
+   "end": 334624,
+   "description": "",
+   "attack_points": [
+    "P1_FCV03D",
+    "P2_LCV01D"
+   ],
+   "targets": [
+    "P1_FCV03D"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_FCV03D",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "42",
+     "start": 1596123900,
+     "end": 1596124019
+    }
+   ],
+   "time": [
+    "2020-07-30 17:45:00",
+    "2020-07-30 17:46:59"
+   ],
+   "note": "attack points not recorded in the data: P2_LCV01D"
+  },
+  {
+   "id": 43,
+   "doc": [
+    43
+   ],
+   "start": 337693,
+   "end": 337896,
+   "description": "",
+   "attack_points": [
+    "P1_B3004",
+    "P2_AutoSD"
+   ],
+   "targets": [
+    "P1_B3004"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B3004",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "43",
+     "start": 1596127089,
+     "end": 1596127291
+    }
+   ],
+   "time": [
+    "2020-07-30 18:38:09",
+    "2020-07-30 18:41:31"
+   ],
+   "note": "attack points not recorded in the data: P2_AutoSD"
+  },
+  {
+   "id": 44,
+   "doc": [
+    44
+   ],
+   "start": 345127,
+   "end": 345280,
+   "description": "",
+   "attack_points": [
+    "P2_SCO",
+    "P2_SIT01",
+    "P2_LCV01D"
+   ],
+   "targets": [
+    "P2_SIT01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P2_SIT01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "44",
+     "start": 1596134523,
+     "end": 1596134675
+    }
+   ],
+   "time": [
+    "2020-07-30 20:42:03",
+    "2020-07-30 20:44:35"
+   ],
+   "note": "attack points not recorded in the data: P2_SCO, P2_LCV01D"
+  },
+  {
+   "id": 45,
+   "doc": [
+    45
+   ],
+   "start": 354189,
+   "end": 354268,
+   "description": "",
+   "attack_points": [
+    "P2_AutoSD",
+    "P2_VTR01"
+   ],
+   "targets": [
+    "P2_VTR01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P2_VTR01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "45",
+     "start": 1596143585,
+     "end": 1596143663
+    }
+   ],
+   "time": [
+    "2020-07-30 23:13:05",
+    "2020-07-30 23:14:23"
+   ],
+   "note": "attack points not recorded in the data: P2_AutoSD"
+  },
+  {
+   "id": 46,
+   "doc": [
+    46
+   ],
+   "start": 361510,
+   "end": 361561,
+   "description": "",
+   "attack_points": [
+    "P1_FCV03D",
+    "P1_LCV01D"
+   ],
+   "targets": [
+    "P1_FCV03D",
+    "P1_LCV01D"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_FCV03D",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_LCV01D",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "46",
+     "start": 1596150906,
+     "end": 1596150956
+    }
+   ],
+   "time": [
+    "2020-07-31 01:15:06",
+    "2020-07-31 01:15:56"
+   ]
+  },
+  {
+   "id": 47,
+   "doc": [
+    47
+   ],
+   "start": 364275,
+   "end": 364516,
+   "description": "",
+   "attack_points": [
+    "P1_B2016",
+    "P1_PCV01D"
+   ],
+   "targets": [
+    "P1_B2016",
+    "P1_PCV01D"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B2016",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_PCV01D",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "47",
+     "start": 1596153671,
+     "end": 1596153911
+    }
+   ],
+   "time": [
+    "2020-07-31 02:01:11",
+    "2020-07-31 02:05:11"
+   ]
+  },
+  {
+   "id": 48,
+   "doc": [
+    48
+   ],
+   "start": 392645,
+   "end": 392907,
+   "description": "",
+   "attack_points": [
+    "P1_B3004",
+    "P1_LCV01D",
+    "P1_LIT01"
+   ],
+   "targets": [
+    "P1_B3004",
+    "P1_LCV01D",
+    "P1_LIT01"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B3004",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_LCV01D",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_LIT01",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "48",
+     "start": 1596182041,
+     "end": 1596182302
+    }
+   ],
+   "time": [
+    "2020-07-31 09:54:01",
+    "2020-07-31 09:58:22"
+   ]
+  },
+  {
+   "id": 49,
+   "doc": [
+    49
+   ],
+   "start": 395404,
+   "end": 395524,
+   "description": "",
+   "attack_points": [
+    "P2_RTR",
+    "P2_LCV01D"
+   ],
+   "targets": [
+    "P2_RTR"
+   ],
+   "manipulations": [
+    {
+     "feature": "P2_RTR",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "49",
+     "start": 1596184800,
+     "end": 1596184919
+    }
+   ],
+   "time": [
+    "2020-07-31 10:40:00",
+    "2020-07-31 10:41:59"
+   ],
+   "note": "attack points not recorded in the data: P2_LCV01D"
+  },
+  {
+   "id": 50,
+   "doc": [
+    50
+   ],
+   "start": 397863,
+   "end": 398125,
+   "description": "",
+   "attack_points": [
+    "P1_B3005",
+    "P1_FCV03D",
+    "P1_FT03"
+   ],
+   "targets": [
+    "P1_B3005",
+    "P1_FCV03D",
+    "P1_FT03"
+   ],
+   "manipulations": [
+    {
+     "feature": "P1_B3005",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_FCV03D",
+     "pattern": null,
+     "magnitude": null
+    },
+    {
+     "feature": "P1_FT03",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "50",
+     "start": 1596187259,
+     "end": 1596187520
+    }
+   ],
+   "time": [
+    "2020-07-31 11:20:59",
+    "2020-07-31 11:25:20"
+   ]
+  }
+ ]
+}

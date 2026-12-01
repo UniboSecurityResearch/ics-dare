@@ -11,7 +11,12 @@ manipulated is ranked. Methods and evaluation are those of
 
 ported from TensorFlow 1 to TensorFlow 2 and from CNN/GRU/LSTM to all six detectors of
 this repository (AE, CNN, DNN, GRU, LSTM, LIN). The ground truth, the features each attack
-manipulates, is `attack_table.py` (`data/<DATASET>/attacks.json`, `manipulations`).
+manipulates, is `attack_table.py` (`data/<DATASET>/attacks*.json`, `manipulations`):
+SWaT and WADI with the targets of Fung et al., BATADAL and HAI with the attack points of
+IPAL, and the 286 **TEP manipulations** of Fung et al. (`data/TEP/README.md`), where the
+manipulated feature, pattern and magnitude are known by construction: the main benchmark
+of the paper, run with `slurm/tep_manipulations.sbatch` and summarised with
+`python3 -m tools.attribution_summary outputs/attribution --by model_type pattern magnitude`.
 
 | File | Content |
 |---|---|
@@ -62,7 +67,7 @@ python3 main_attribution.py --model-dir models/swatchrono_cnn_s7 --methods MSE S
 sbatch --array=0-17 slurm/attribution.sbatch                                     # the 18 detectors
 ```
 
-Output in `outputs/attribution/<model>/clean/`: `ranks.csv` (one row per timing, attack,
+Output in `outputs/attribution/<model>/<dataset>/clean/`: `ranks.csv` (one row per timing, attack,
 feature, method), `summary.csv` (mean ranks, share ranked first and in the top 5),
 `scores_<timing>.npz` (the per-feature scores of every explained row), `config.json`
 (settings, missed attacks).

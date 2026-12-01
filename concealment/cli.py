@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 
 from adversarial.constants import POINT_MODELS as _POINT, SEQUENCE_MODELS as _SEQUENCE
+from data_loader import dataset_arg
 
 # the families of the attack suite: DNN and LIN are forecasters, not point models
 POINT_MODELS = tuple(sorted(_POINT))
@@ -21,8 +22,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     )
 
     g = p.add_argument_group("repository, model and data")
-    g.add_argument("--dataset", required=True,
-                   choices=["BATADAL", "SWAT", "SWAT-CLEAN", "WADI", "WADI-CLEAN"])
+    g.add_argument("--dataset", required=True, type=dataset_arg,
+                   help="a dataset name of data_loader.py (data/README.md)")
     g.add_argument("--model-type", required=True, choices=sorted(POINT_MODELS + SEQUENCE_MODELS))
     g.add_argument("--model-path", required=True, help="Victim detector (Keras .h5/SavedModel).")
     g.add_argument("--history", type=int, default=None, help="History for CNN/DNN/GRU/LSTM (1 for LIN).")

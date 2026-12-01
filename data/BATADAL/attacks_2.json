@@ -1,0 +1,216 @@
+{
+ "dataset": "BATADAL-2",
+ "test_file": "data/BATADAL/test_dataset_2.csv (BATADAL-2) and data/BATADAL/test_whitebox_attack.csv (BATADAL-2-WB, same labels)",
+ "sources": {
+  "rows": "the ATT_FLAG labels of test_dataset_2.csv (identical in test_whitebox_attack.csv); start inclusive, end exclusive",
+  "data": "Erba et al.'s 15-minute re-simulation of BATADAL (ACSAC 2020, github.com/scy-phy/ICS-Evasion-Attacks), BATADAL's attacks 8-14 (the BATADAL test dataset): same order and duration as documented, about a day later than documented for 12-14",
+  "doc": "attack numbers of the BATADAL documentation (Taormina et al. 2018)",
+  "description_attack_points_ipal": "ipal_datasets (github.com/ipal-ids/ipal_datasets, commit 2fae854, MIT licence): BATADAL/attacks.json; original BATADAL names (L_Tk tank level, F_PUk pump flow)",
+  "targets_manipulations": "the attack points in this file's column names (L_Tk -> PRESSURE_Tk, F_PUk -> FLOW_PUk); pattern and magnitude are not documented"
+ },
+ "attacks": [
+  {
+   "id": 8,
+   "doc": [
+    8
+   ],
+   "start": 1345,
+   "end": 1625,
+   "description": "Attacker changes L_T3 thresholds (which control PU4/PU5) by gaining control of PLC3. Low levels in T3.",
+   "attack_points": [
+    "L_T3"
+   ],
+   "targets": [
+    "PRESSURE_T3"
+   ],
+   "manipulations": [
+    {
+     "feature": "PRESSURE_T3",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "8",
+     "start": 1484553600,
+     "end": 1484802000
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "doc": [
+    9
+   ],
+   "start": 2689,
+   "end": 2949,
+   "description": "Attack alteres L_T2 readings arriving to PLC3, which reads a low level and keeps valve V2 OPEN, leading T2 to overflow.",
+   "attack_points": [
+    "L_T2"
+   ],
+   "targets": [
+    "PRESSURE_T2"
+   ],
+   "manipulations": [
+    {
+     "feature": "PRESSURE_T2",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "9",
+     "start": 1485759600,
+     "end": 1485990000
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "doc": [
+    10
+   ],
+   "start": 3633,
+   "end": 3757,
+   "description": "Malicious activation of pump PU3.",
+   "attack_points": [
+    "F_PU3"
+   ],
+   "targets": [
+    "FLOW_PU3"
+   ],
+   "manipulations": [
+    {
+     "feature": "FLOW_PU3",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "10",
+     "start": 1486605600,
+     "end": 1486713600
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "doc": [
+    11
+   ],
+   "start": 3917,
+   "end": 4041,
+   "description": "Similar to Attack #10",
+   "attack_points": [
+    "F_PU3"
+   ],
+   "targets": [
+    "FLOW_PU3"
+   ],
+   "manipulations": [
+    {
+     "feature": "FLOW_PU3",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "11",
+     "start": 1486857600,
+     "end": 1486965600
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "doc": [
+    12
+   ],
+   "start": 5185,
+   "end": 5585,
+   "description": "Similar to Attack #9",
+   "attack_points": [
+    "F_PU3"
+   ],
+   "targets": [
+    "FLOW_PU3"
+   ],
+   "manipulations": [
+    {
+     "feature": "FLOW_PU3",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "12",
+     "start": 1487908800,
+     "end": 1488265200
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "doc": [
+    13
+   ],
+   "start": 6569,
+   "end": 6889,
+   "description": "Attacker changes L_T7 thresholds (which control PU10/PU11) by gaining control of PLC5, causing the pumps to switch ON/OFF continously.",
+   "attack_points": [
+    "L_T7"
+   ],
+   "targets": [
+    "PRESSURE_T7"
+   ],
+   "manipulations": [
+    {
+     "feature": "PRESSURE_T7",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "13",
+     "start": 1489150800,
+     "end": 1489435200
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "doc": [
+    14
+   ],
+   "start": 8037,
+   "end": 8157,
+   "description": "Alternation of T4 signal arriving to PLC6. Overflow in T6.",
+   "attack_points": [
+    "L_T4"
+   ],
+   "targets": [
+    "PRESSURE_T4"
+   ],
+   "manipulations": [
+    {
+     "feature": "PRESSURE_T4",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "14",
+     "start": 1490468400,
+     "end": 1490572800
+    }
+   ]
+  }
+ ]
+}

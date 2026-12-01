@@ -15,7 +15,11 @@ practice", NDSS 2024.
     python3 main_attribution.py --model-dir models/swatchrono_cnn_s7 \\
         --series outputs/adversarial/<run>/<attack>/evasion/changed_rows.npz
 
-Outputs (--out, default outputs/attribution/<model folder>/<clean | series name>):
+    # the TEP manipulations of Fung et al., one at a time (slurm/tep_manipulations.sbatch runs all):
+    python3 main_attribution.py --model-dir models/tep_cnn_s7 --dataset TEP:line_p5s_s7
+
+Outputs (--out, default outputs/attribution/<model folder>/<dataset>/<clean | series name>;
+python3 -m tools.attribution_summary merges the ranks.csv of many runs):
   ranks.csv           one row per (timing, attack, manipulated feature, method)
   summary.csv         per (timing, method): mean ranks, share of features ranked first / in the top 5
   scores_<timing>.npz per attack and method the per-feature scores of the explained rows
@@ -34,6 +38,7 @@ from pathlib import Path
 import numpy as np
 
 import attack_table
+from data_loader import dataset_arg
 from adversarial.context import ModelAdapter
 from adversarial.detector import repo_cached_detect
 from adversarial.errors import instance_detection_scores, model_errors_numpy
@@ -49,7 +54,9 @@ RANK_KEYS = ("rank_first", "rank_mean", "rank_best", "rank_tavg")
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--model-dir", required=True)
-    ap.add_argument("--dataset", default="SWAT-CLEAN")
+    ap.add_argument("--dataset", default="SWAT-CLEAN", type=dataset_arg,
+                    help="a dataset with an attack table (attack_table.py): SWAT(-CLEAN), WADI(-CLEAN), "
+                         "BATADAL, BATADAL-2, BATADAL-2-WB, HAI, TEP or TEP:<manipulation>")
     ap.add_argument("--methods", nargs="+", default=["MSE", "SM", "SG", "IG", "EG", "LEMNA"], choices=METHODS,
                     help="SHAP needs the shap package (not in the container)")
     ap.add_argument("--attacks", nargs="*", type=int, default=None,
@@ -136,7 +143,8 @@ def main(argv=None) -> int:
     series_name = Path(args.series).stem if args.series else "clean"
     if args.series:
         series_name = Path(args.series).parent.name + "_" + series_name
-    out = Path(args.out or Path("outputs/attribution") / Path(args.model_dir).name / series_name)
+    out = Path(args.out or Path("outputs/attribution") / Path(args.model_dir).name / args.dataset.replace(":", "_")
+               / series_name)
     out.mkdir(parents=True, exist_ok=True)
 
     explainer = DetectorExplainer(model, model_type, history, batch=args.batch, seed=args.seed)

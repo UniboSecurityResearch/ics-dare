@@ -122,17 +122,21 @@ python -m purification.tests.test_concealment_eval # about twenty minutes
 
 ## Data
 
-BATADAL is included (`cd data && tar -xvf BATADAL.tar.gz`): it is the 15-minute
-re-simulation of Erba et al. (ACSAC 2020), not the original hourly files (`data/README.md`). SWaT and WADI must be
-requested from iTrust (Singapore University of Technology and Design) with the
-[request form](https://www.sutd.edu.sg/itrust/request-for-datasets/); their terms forbid
-sharing the data, so every user makes their own request. Preparation: `data/SWAT/README.md`
-and `data/WADI/README.md`. The corrected attack intervals are documented in
-`swat-corrections.md` and `wadi-corrections.md`; `data/SWAT/attacks.json`,
-`data/WADI/attacks.json` and `data/BATADAL/attacks.json` give, for each labelled attack, its rows, its documented number,
-IPAL's description and attack points, and the manipulated features used as ground truth
-by the attribution (`attack_table.py`; checked against the labels of `process_*.py` by
-`tests/test_attack_table.py`).
+No dataset is in the repository: [`data/README.md`](data/README.md) says, for each one,
+who distributes it, how to obtain it and how to prepare it.
+
+| Dataset | Process | Access | Names in the code |
+|---|---|---|---|
+| SWaT | water treatment | request to iTrust (form with an institutional e-mail, everyone requests their own copy) | `SWAT`, `SWAT-CLEAN` |
+| WADI | water distribution | request to iTrust (same form) | `WADI`, `WADI-CLEAN` |
+| BATADAL | water distribution (simulated) | included (`cd data && tar -xvf BATADAL.tar.gz`): Erba et al.'s 15-minute re-simulation | `BATADAL`, `BATADAL-2`, `BATADAL-2-WB` |
+| HAI 21.03 | boiler, turbine, water treatment + HIL | public, `python3 data/HAI/prepare_HAI.py` | `HAI` |
+| TEP | chemical process (simulated), 286 manipulations with known target | public, `python3 data/TEP/prepare_TEP.py` | `TEP`, `TEP:<manipulation>` |
+
+The attacks of every test file, with their rows, documented numbers and manipulated
+features, are in `data/*/attacks*.json` (`attack_table.py`; checked against the labels
+by `tests/test_attack_table.py` and `tests/test_datasets.py`); the corrected SWaT and
+WADI attack intervals are documented in `swat-corrections.md` and `wadi-corrections.md`.
 
 `SWAT-CLEAN` and `WADI-CLEAN` are the same files without the features whose
 distribution differs between training and test (Kolmogorov-Smirnov test); pass these

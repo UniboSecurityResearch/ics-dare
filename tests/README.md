@@ -13,6 +13,7 @@ None of them needs a dataset or a trained model.
 |---|---|
 | `test_splits.py` | `splits.py` cuts the test file exactly as `main_train.py` |
 | `test_decision_rule.py` | the single decision rule equals the per-model copies it replaced |
+| `test_datasets.py` | HAI, TEP and BATADAL-2 / BATADAL-2-WB: dataset names, the loader on small synthetic files, the TEP manipulation names, the HAI table, the BATADAL 8-14 table against the bundled files |
 | `test_attack_table.py` | `data/*/attacks.json` equals the labels written by `data/*/process_*.py`, agrees with IPAL's attack times, and is the table `purification/concealment_eval.py` uses |
 | `evaluation/` | the port of ipal_evaluate (its own tests and reference output), the array-to-IPAL conversion, `tools/evaluate_detectors.py`, and the IPAL metrics written by the adversarial, concealment and purification code (`test_hooks.py`) |
 | `attribution/` | the attribution methods on toy detectors (gradients, completeness of IG and EG, every method finds the manipulated feature, the L1 fit, ranks) and `main_attribution.py` end to end |

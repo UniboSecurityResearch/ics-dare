@@ -83,7 +83,8 @@ def retune(model_dir, dataset):
     stored = json.load(open(jsons[0]))
 
     raw, sensor_cols = load_train_data(dataset, no_transform=True)  # writes nothing
-    scaler = pickle.load(open(f"models/{dataset}_scaler.pkl", "rb"))
+    from data_loader import base_dataset
+    scaler = pickle.load(open(f"models/{base_dataset(dataset)}_scaler.pkl", "rb"))
     fresh = StandardScaler().fit(raw)
     scaler_ok = bool(np.allclose(fresh.mean_, scaler.mean_) and np.allclose(fresh.scale_, scaler.scale_))
     if not scaler_ok:

@@ -136,7 +136,7 @@ def get_argparser():
 
     parser.add_argument("dataset", 
         help="Dataset to use",
-        choices=['BATADAL', 'SWAT', 'SWAT-CLEAN', 'WADI', 'WADI-CLEAN'],
+        choices=['BATADAL', 'SWAT', 'SWAT-CLEAN', 'WADI', 'WADI-CLEAN', 'HAI', 'TEP'],
         default='BATADAL')
 
     parser.add_argument("--run_name", 

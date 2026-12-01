@@ -25,7 +25,22 @@ TEST_FILES = {
     "WADI": "data/WADI/WADI_test.csv",
     "WADI-CLEAN": "data/WADI/WADI_test.csv",
     "BATADAL": "data/BATADAL/test_dataset_1.csv",
+    "BATADAL-2": "data/BATADAL/test_dataset_2.csv",
+    "BATADAL-2-WB": "data/BATADAL/test_whitebox_attack.csv",
+    "HAI": "data/HAI/HAI_test.csv",
+    "TEP": "data/TEP/TEP_test.csv",
 }
+
+
+def test_file(dataset: str) -> str:
+    """Path of the test file of ``dataset`` (``TEP:<manipulation>``: one of the TEP
+    manipulations, data/TEP/manipulations/TEP_test_<manipulation>.csv)."""
+    if dataset.startswith("TEP:"):
+        return f"data/TEP/manipulations/TEP_test_{dataset[4:]}.csv"
+    try:
+        return TEST_FILES[dataset]
+    except KeyError:
+        raise ValueError(f"unknown dataset {dataset!r}") from None
 
 
 class Bounds(NamedTuple):
@@ -74,21 +89,19 @@ def final_start(dataset: str, n_rows: int, test_size: float = TEST_SIZE) -> int:
 
 # Rows of the processed test files (process_SWaT.py, ...), used by test_rows() only when the
 # file is not on this machine (e.g. to analyse copied results on a laptop).
-KNOWN_TEST_ROWS = {"SWAT": 449919, "SWAT-CLEAN": 449919}
+KNOWN_TEST_ROWS = {"SWAT": 449919, "SWAT-CLEAN": 449919, "HAI": 402005, "TEP": 96001}
 
 
 def test_rows(dataset: str) -> int:
     """Number of data rows of the processed test file (header excluded), without
     loading it into memory. Run from the repository root. Without the file, the known
     length of KNOWN_TEST_ROWS."""
-    try:
-        path = TEST_FILES[dataset]
-    except KeyError:
-        raise ValueError(f"unknown dataset {dataset!r}") from None
+    path = test_file(dataset)
     try:
         with open(path, newline="") as fd:
             return sum(1 for _ in csv.reader(fd)) - 1
     except FileNotFoundError:
-        if dataset in KNOWN_TEST_ROWS:
-            return KNOWN_TEST_ROWS[dataset]
+        known = KNOWN_TEST_ROWS.get("TEP" if dataset.startswith("TEP:") else dataset)
+        if known is not None:
+            return known
         raise
