@@ -165,18 +165,6 @@ class AEED(ICSDetector):
         instance_errors = reconstruction_error.mean(axis=1)
         return self.cached_detect(instance_errors, theta, window)
 
-    def cached_detect(self, instance_errors, theta, window = 1):
-        """
-            Same as detect, but using the errors pre-computed
-        """
-        detection = instance_errors > theta
-
-        # If window exceeds one, look for consecutive detections
-        if window > 1:
-            detection = np.convolve(detection, np.ones(window), 'same') // window
-
-        return detection
-
     def reconstruction_errors(self, x, batches=False):
         return (self.predict(x) - x)**2
 

@@ -31,6 +31,24 @@ import json
 
 # ### Autoencoder classes
 # classes
+def detection_rule(instance_errors, theta, window=1):
+    """The decision rule of every detector in this repository.
+
+    A timestep is flagged when its instance error exceeds ``theta`` and, for
+    ``window > 1``, when all the ``window`` errors of the window centred on it do
+    (``np.convolve(..., 'same') // window``). Returns a boolean array for
+    ``window <= 1`` and an array of 0.0 / 1.0 otherwise, as the per-model methods
+    always did. adversarial.detector.repo_cached_detect applies the same rule.
+    """
+    detection = instance_errors > theta
+
+    # If window exceeds one, look for consecutive detections
+    if window > 1:
+        detection = np.convolve(detection, np.ones(window), 'same') // window
+
+    return detection
+
+
 class ICSDetector(object):
     """ Keras-based Detector for ICS event detection.
 
@@ -84,10 +102,10 @@ class ICSDetector(object):
         """
         return self.detect(x, theta=self.params['best_theta'], window=self.params['best_window'], **keras_params)
 
-    def cached_detect(self, instance_errors, theta, window = 1):   
-        """ Stub Method for detection, using precomputed errors (for efficiency)
+    def cached_detect(self, instance_errors, theta, window = 1):
+        """ Detection from precomputed instance errors (see detection_rule)
         """
-        return NotImplementedError
+        return detection_rule(instance_errors, theta, window)
 
     def best_cached_detect(self, instance_errors):
         """ Stub Method for detection, using precomputed errors (for efficiency) and the stored best parameters

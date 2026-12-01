@@ -22,6 +22,7 @@ from .context import AttackContext, ModelAdapter
 from .errors import instance_detection_scores, model_errors_numpy
 from .io_utils import load_train_scaled, load_vector
 from .targets import valid_target_bounds
+from detector.detector import detection_rule
 
 
 # ---------------------------------------------------------------------------
@@ -349,21 +350,23 @@ def repo_cached_detect(
     This MUST be applied on the whole series and only afterwards restricted to the
     selected targets, or the window counter resets spuriously.
     """
-    det = np.asarray(instance_scores, dtype=np.float64) > float(theta)
+    scores = np.asarray(instance_scores, dtype=np.float64)
     if window <= 1:
-        return det.astype(bool)
+        return (scores > float(theta)).astype(bool)
     if gru_rule not in ("same", "legacy"):
         raise ValueError(f"Unknown gru_rule: {gru_rule}")
     if model_type == "GRU" and gru_rule == "legacy":
         # Original-repository GRU rule: 'full' + backfill, then the truncation
         # Yhat[window-1:] realigns it 1:1 with the instance positions.
+        det = scores > float(theta)
         conv = np.convolve(det.astype(np.float64), np.ones(window), "full") // window
         filled = conv.copy()
         for idx in np.flatnonzero(conv):
             filled[idx - window : idx] = 1
         return filled[window - 1 :].astype(bool)
-    conv = np.convolve(det.astype(np.float64), np.ones(window), "same") // window
-    return conv.astype(bool)
+    # The centred rule of every detector (detector.detector.detection_rule), on the
+    # scores cast to float64.
+    return detection_rule(scores, float(theta), window).astype(bool)
 
 
 def series_instance_scores(

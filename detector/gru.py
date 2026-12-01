@@ -249,24 +249,6 @@ class GatedRecurrentUnit(ICSDetector):
         instance_errors = reconstruction_error.mean(axis=1)
         return self.cached_detect(instance_errors, theta, window)
 
-    def cached_detect(self, instance_errors, theta, window = 1):
-        """
-            Same as detect, but using the errors pre-computed
-        """
-
-        # Takes the mean error over all features
-        detection = instance_errors > theta
-
-        # If window exceeds one, look for consective detections
-        if window > 1:
-            detection = np.convolve(
-                detection,
-                np.ones(window),
-                'same'
-            ) // window
-
-        return detection
-
     def reconstruction_errors(self, x, batches=False, eval_batch_size = 4096, **keras_params):
         
         if batches:

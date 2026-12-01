@@ -250,29 +250,6 @@ class LongShortTermMemory(ICSDetector):
         instance_errors = reconstruction_error.mean(axis=1)
         return self.cached_detect(instance_errors, theta, window)
 
-    def cached_detect(self, instance_errors, theta, window = 1):
-        """
-            Same as detect, but using the errors pre-computed
-        """
-
-        # Takes the mean error over all features
-        detection = instance_errors > theta
-
-        # If window exceeds one, look for consective detections
-        if window > 1:
-
-            detection = np.convolve(detection, np.ones(window), 'same') // window
-
-            # clement: Removing this behavior
-            # Backfill the windows (e.g. if idx 255 is 1, all of 255-window:255 should be filled)
-            # fill_idxs = np.where(detection)
-            # fill_detection = detection.copy()
-            # for idx in fill_idxs[0]:
-            #     fill_detection[idx - window : idx] = 1
-            # return fill_detection
-
-        return detection
-
     def reconstruction_errors(self, x, batches=False, eval_batch_size = 4096, **keras_params):
         
         if batches:
