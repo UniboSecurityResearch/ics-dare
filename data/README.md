@@ -6,8 +6,9 @@ Enter any of the directories provided for a description on how to obtain and pro
 
 ### Attack tables
 
-`SWAT/attacks.json` and `WADI/attacks.json` describe every labelled attack of the
-processed test file (read them with `attack_table.py` in the repository root):
+`SWAT/attacks.json`, `WADI/attacks.json` and `BATADAL/attacks.json` describe every
+labelled attack of the processed test file (read them with `attack_table.py` in the
+repository root):
 
 | Key | Content | Source |
 |---|---|---|
@@ -15,6 +16,16 @@ processed test file (read them with `attack_table.py` in the repository root):
 | `start`, `end` | rows of the test file, end exclusive: exactly the labels written by `process_SWaT.py` / `process_WADI.py` (corrected times: `../swat-corrections.md`, `../wadi-corrections.md`) | this repository |
 | `description`, `attack_points`, `ipal` | description, manipulated components and IPAL's own interval | [ipal_datasets](https://github.com/ipal-ids/ipal_datasets) (commit `2fae854`, MIT) |
 | `targets`, `manipulations` | attacked features and, per manipulated feature, pattern (`cons` constant, `line` ramp) and magnitude in standard deviations: the ground truth of `attribution/` | [ics-anomaly-attribution](https://github.com/pwwl/ics-anomaly-attribution) (commit `91e6947`, Apache-2.0), `utils/attack_utils.py` |
+
+BATADAL: the files of `BATADAL.tar.gz` are not the original hourly BATADAL but its
+15-minute re-simulation by Erba et al. (ACSAC 2020,
+[scy-phy/ICS-Evasion-Attacks](https://github.com/scy-phy/ICS-Evasion-Attacks), `Data/BATADAL`,
+with the original names L_Tk -> PRESSURE_Tk, F_PUk -> FLOW_PUk, S_PUk -> STATUS_PUk).
+`test_dataset_1.csv`, the test file of this repository, holds BATADAL's attacks 1-7 in
+the documented order and duration (within one hour) but not at the documented times;
+`test_dataset_2.csv` holds attacks 8-14 and `test_whitebox_attack.csv` the same series
+with Erba et al.'s white-box concealment: neither is loaded by `data_loader.py` yet.
+Pattern and magnitude of the BATADAL manipulations are not documented.
 
 They hold no reading of the plant. IPAL's WADI attack 9 is a day early (the documented
 date 10/10/17 is a typo for 10/11/17, see `../wadi-corrections.md`); the rows here are the

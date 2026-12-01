@@ -1,0 +1,216 @@
+{
+ "dataset": "BATADAL",
+ "test_file": "data/BATADAL/test_dataset_1.csv",
+ "sources": {
+  "rows": "the ATT_FLAG labels of data/BATADAL/test_dataset_1.csv (data/BATADAL.tar.gz); start inclusive, end exclusive",
+  "data": "the 15-minute re-simulation of BATADAL by Erba et al. (ACSAC 2020, github.com/scy-phy/ICS-Evasion-Attacks, Data/BATADAL), with BATADAL's attacks 1-7 (training dataset 2, BATADAL_dataset04): same order and duration (within one hour) as the documented attacks, not the same times (up to 41 hours apart, except attack 1)",
+  "doc": "attack numbers of the BATADAL documentation (Taormina et al. 2018)",
+  "description_attack_points_ipal": "ipal_datasets (github.com/ipal-ids/ipal_datasets, commit 2fae854, MIT licence): BATADAL/attacks.json, original BATADAL names (L_T7 = tank level T7, F_PU7 = flow of pump PU7); ipal start/end are its timestamps of the original hourly data, inclusive",
+  "targets_manipulations": "the attack points in the column names of this file (L_Tk -> PRESSURE_Tk, F_PUk -> FLOW_PUk); pattern and magnitude are not documented"
+ },
+ "attacks": [
+  {
+   "id": 1,
+   "doc": [
+    1
+   ],
+   "start": 6909,
+   "end": 7109,
+   "description": "Attacker changes L_T7 thresholds (which controls PU10/PU11) by altering SCADA transmission to PLC9. Low levels in T7.",
+   "attack_points": [
+    "L_T7"
+   ],
+   "targets": [
+    "PRESSURE_T7"
+   ],
+   "manipulations": [
+    {
+     "feature": "PRESSURE_T7",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "1",
+     "start": 1473800400,
+     "end": 1473976800
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "doc": [
+    2
+   ],
+   "start": 8017,
+   "end": 8113,
+   "description": "Like Attack #1",
+   "attack_points": [
+    "L_T7"
+   ],
+   "targets": [
+    "PRESSURE_T7"
+   ],
+   "manipulations": [
+    {
+     "feature": "PRESSURE_T7",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "2",
+     "start": 1474880400,
+     "end": 1474963200
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "doc": [
+    3
+   ],
+   "start": 9205,
+   "end": 9445,
+   "description": "Attack alteres L_T1 readings sent by PLC2 to PLC1, which reads a constant low level and keeps pumps PU1/PU2 ON. Overflow in T1.",
+   "attack_points": [
+    "L_T1"
+   ],
+   "targets": [
+    "PRESSURE_T1"
+   ],
+   "manipulations": [
+    {
+     "feature": "PRESSURE_T1",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "3",
+     "start": 1475996400,
+     "end": 1476208800
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "doc": [
+    4
+   ],
+   "start": 11173,
+   "end": 11549,
+   "description": "Like Attack #3",
+   "attack_points": [
+    "L_T1"
+   ],
+   "targets": [
+    "PRESSURE_T1"
+   ],
+   "manipulations": [
+    {
+     "feature": "PRESSURE_T1",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "4",
+     "start": 1477760400,
+     "end": 1478098800
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "doc": [
+    5
+   ],
+   "start": 13857,
+   "end": 14097,
+   "description": "Working speed of PU7 is reduced to 0.9 of nominal speed causes lower water levels in T4.",
+   "attack_points": [
+    "F_PU7"
+   ],
+   "targets": [
+    "FLOW_PU7"
+   ],
+   "manipulations": [
+    {
+     "feature": "FLOW_PU7",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "5",
+     "start": 1480176000,
+     "end": 1480388400
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "doc": [
+    6
+   ],
+   "start": 14789,
+   "end": 15165,
+   "description": "Like Attack #5, but speed reduced to 0.7",
+   "attack_points": [
+    "F_PU7"
+   ],
+   "targets": [
+    "FLOW_PU7"
+   ],
+   "manipulations": [
+    {
+     "feature": "FLOW_PU7",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "6",
+     "start": 1481004000,
+     "end": 1481338800
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "doc": [
+    7
+   ],
+   "start": 15549,
+   "end": 15989,
+   "description": "Like attack #6",
+   "attack_points": [
+    "F_PU7"
+   ],
+   "targets": [
+    "FLOW_PU7"
+   ],
+   "manipulations": [
+    {
+     "feature": "FLOW_PU7",
+     "pattern": null,
+     "magnitude": null
+    }
+   ],
+   "ipal": [
+    {
+     "id": "7",
+     "start": 1481724000,
+     "end": 1482116400
+    }
+   ]
+  }
+ ]
+}

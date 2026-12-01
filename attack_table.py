@@ -1,9 +1,9 @@
 """The attacks of the test files (the dataset's own attacks, not the adversarial ones of
 adversarial/): rows, documentation numbers, attacked components.
 
-One table per dataset, ``data/<DATASET>/attacks.json`` (SWaT and WADI; the -CLEAN
-variants use the same test file and the same table). Each attack is one labelled run of
-the processed test file:
+One table per dataset, ``data/<DATASET>/attacks.json`` (SWaT, WADI and BATADAL; the
+-CLEAN variants use the same test file and the same table). Each attack is one labelled
+run of the processed test file:
 
   id             the attack number of the dataset documentation (the first one when two
                  documented attacks form one run, e.g. SWaT 10 and 11); the same id as
@@ -18,12 +18,13 @@ the processed test file:
                  ics-anomaly-attribution, Apache-2.0), get_attack_indices
   manipulations  feature, pattern ('cons' constant, 'line' ramp) and magnitude (in
                  standard deviations) of each manipulated feature, from the same work
-                 (get_attack_sds): the ground truth of attribution/
+                 (get_attack_sds): the ground truth of attribution/. BATADAL: IPAL's
+                 attack points in this repository's column names, no pattern/magnitude
   ipal           IPAL's own interval(s) of the attack (its timestamps, inclusive)
 
 ``row_ids`` turns a table into one attack id per row and checks it against the labels,
 so that an attack has the same number everywhere (evaluation, attribution, purification).
-Datasets without a table (BATADAL) number their labelled runs 1, 2, ...
+Datasets without a table number their labelled runs 1, 2, ...
 """
 from __future__ import annotations
 
@@ -41,6 +42,7 @@ TABLES = {
     "SWAT-CLEAN": ROOT / "data" / "SWAT" / "attacks.json",
     "WADI": ROOT / "data" / "WADI" / "attacks.json",
     "WADI-CLEAN": ROOT / "data" / "WADI" / "attacks.json",
+    "BATADAL": ROOT / "data" / "BATADAL" / "attacks.json",
 }
 
 

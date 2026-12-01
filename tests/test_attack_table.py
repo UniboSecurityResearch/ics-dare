@@ -99,10 +99,34 @@ def test_mismatch_is_refused_or_renumbered(capsys):
 
 def test_dataset_without_table():
     mask = np.array([0, 1, 1, 0, 0, 1, 0], dtype=bool)
-    assert list(attack_table.row_ids("BATADAL", mask)) == [0, 1, 1, 0, 0, 2, 0]
-    assert attack_table.describe("BATADAL", 1) is None
+    assert list(attack_table.row_ids("SYNTHETIC", mask)) == [0, 1, 1, 0, 0, 2, 0]
+    assert attack_table.describe("SYNTHETIC", 1) is None
     with pytest.raises(ValueError):
-        attack_table.table("BATADAL")
+        attack_table.table("SYNTHETIC")
+
+
+def batadal_test_file():
+    """data/BATADAL/test_dataset_1.csv read from the tarball of the repository."""
+    import csv
+    import io
+    import tarfile
+    with tarfile.open(ROOT / "data/BATADAL.tar.gz") as t:
+        rows = list(csv.reader(io.StringIO(t.extractfile("BATADAL/test_dataset_1.csv").read().decode())))
+    return rows[0], rows[1:]
+
+
+def test_batadal_table_is_the_labels_of_the_bundled_file():
+    header, rows = batadal_test_file()
+    mask = np.array([float(r[header.index("ATT_FLAG")]) > 0 for r in rows])
+    tab = attack_table.table("BATADAL")
+    assert [a.id for a in tab] == list(range(1, 8))
+    assert attack_table.check("BATADAL", mask) == []
+    for a in tab:
+        assert set(a.targets) <= set(header)  # in the column names of the file
+        assert a.manipulated == a.targets
+        # 4 rows per hour; IPAL's inclusive hourly interval has the same length within an hour
+        ipal_hours = (a.ipal[0]["end"] - a.ipal[0]["start"]) / 3600 + 1
+        assert abs(a.length / 4 - ipal_hours) <= 1, a.id
 
 
 def test_concealment_eval_uses_the_table():

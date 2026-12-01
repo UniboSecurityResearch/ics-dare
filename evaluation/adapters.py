@@ -9,9 +9,11 @@ original ``ipal-evaluate``) run on the files written by ``write_ipal`` / ``write
 
 Conventions:
   * ``timestamp`` is the row index in the test file (1 row per second on SWaT and WADI,
-    so time-based metrics are in seconds; 1 row per hour on BATADAL);
-  * attack ids are 1, 2, ... in order of the labelled runs of the WHOLE test file, so an
-    attack keeps its number in the tuning and in the final part;
+    so time-based metrics are in seconds; 1 row every 15 minutes in this repository's
+    BATADAL files, so divide by 4 for hours);
+  * ``attack_ids`` numbers the labelled runs of the WHOLE test file 1, 2, ..., so an
+    attack keeps its number in the tuning and in the final part; the rest of the
+    repository passes the documented numbers of attack_table.row_ids instead;
   * ``malicious`` is the attack id (an int >= 1) on attack rows and ``False`` elsewhere,
     as IPAL does: Scenario-Recall uses it to find the attack of each row.
 Only these four keys are written: no reading of the plant leaves the cluster.

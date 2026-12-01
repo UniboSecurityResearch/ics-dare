@@ -24,8 +24,9 @@ __pycache__/
 # Training histories / generated CSV logs
 *-train-history-*.csv
 
-# Local datasets
-data/BATADAL/
+# Local datasets (data/BATADAL.tar.gz unpacks here); the attack table is tracked
+data/BATADAL/*
+!data/BATADAL/attacks.json
 
 # PyInstaller
 #  Usually these files are written by a python script from a template

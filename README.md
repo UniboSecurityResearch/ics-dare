@@ -59,7 +59,7 @@ outputs/, plots/, npys/  working folders written by the scripts (not tracked)
 |---|---|---|
 | Detectors: AE, CNN, DNN, GRU, LSTM, LIN | `main_train.py` | `detector/`, `data_loader.py`, `utils.py`, `metrics.py`, `splits.py` |
 | Evaluation of detectors (IPAL metrics) | `python3 -m tools.evaluate_detectors` | [`evaluation/`](evaluation/README.md) |
-| The dataset's attacks and their manipulated features | `attack_table.py` | `data/SWAT/attacks.json`, `data/WADI/attacks.json` |
+| The dataset's attacks and their manipulated features | `attack_table.py` | `data/{SWAT,WADI,BATADAL}/attacks.json`, [`data/README.md`](data/README.md) |
 | Attribution (MSE, saliency, SmoothGrad, IG, EG, LEMNA, SHAP) | `main_attribution.py` | [`attribution/`](attribution/README.md) |
 | Gradient attacks (FGSM, PGD variants, CorrShift) | `main_adversarial.py` | [`adversarial/`](adversarial/README.md) |
 | Concealment attacks (replay, attacker autoencoder) | `main_concealment.py` | [`concealment/`](concealment/README.md) |
@@ -122,13 +122,14 @@ python -m purification.tests.test_concealment_eval # about twenty minutes
 
 ## Data
 
-BATADAL is included (`cd data && tar -xvf BATADAL.tar.gz`). SWaT and WADI must be
+BATADAL is included (`cd data && tar -xvf BATADAL.tar.gz`): it is the 15-minute
+re-simulation of Erba et al. (ACSAC 2020), not the original hourly files (`data/README.md`). SWaT and WADI must be
 requested from iTrust (Singapore University of Technology and Design) with the
 [request form](https://www.sutd.edu.sg/itrust/request-for-datasets/); their terms forbid
 sharing the data, so every user makes their own request. Preparation: `data/SWAT/README.md`
 and `data/WADI/README.md`. The corrected attack intervals are documented in
-`swat-corrections.md` and `wadi-corrections.md`; `data/SWAT/attacks.json` and
-`data/WADI/attacks.json` give, for each labelled attack, its rows, its documented number,
+`swat-corrections.md` and `wadi-corrections.md`; `data/SWAT/attacks.json`,
+`data/WADI/attacks.json` and `data/BATADAL/attacks.json` give, for each labelled attack, its rows, its documented number,
 IPAL's description and attack points, and the manipulated features used as ground truth
 by the attribution (`attack_table.py`; checked against the labels of `process_*.py` by
 `tests/test_attack_table.py`).

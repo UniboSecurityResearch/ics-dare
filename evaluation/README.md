@@ -69,10 +69,11 @@ python3 -m evaluation outputs/evaluation/swatchrono_ae_s7/final.ipal.gz \
 ```
 
 Conventions of the files written here (`adapters.py`): `timestamp` is the row of the test
-file; attack ids are the documented attack numbers of `attack_table.py` (SWaT, WADI: the
-same ids as IPAL's own attack files), or 1, 2, … over the whole test file for a dataset
-without a table (BATADAL), so an attack has the same id in the tuning and in the final
-part; `malicious` is the attack id or `false`; attack ends
+file (one row per second on SWaT and WADI, every 15 minutes on this repository's
+BATADAL); attack ids are the documented attack numbers of `attack_table.py` (SWaT, WADI,
+BATADAL: the same ids as IPAL's own attack files), or 1, 2, … over the whole test file
+for a dataset without a table, so an attack has the same id in the tuning and in the
+final part; `malicious` is the attack id or `false`; attack ends
 are inclusive, as in IPAL. The files hold only `id`, `timestamp`, `malicious` and `ids`,
 never a reading of the plant, so they can be shared without the dataset's restrictions.
 
