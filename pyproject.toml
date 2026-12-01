@@ -1,0 +1,6 @@
+# Test configuration only: the repository is not an installable package. Run the tests
+# from the repository root with `python3 -m pytest` (see tests/README.md).
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"

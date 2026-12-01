@@ -1,0 +1,83 @@
+"""Tuning and final parts of a test file: the one definition used by the whole repository.
+
+main_train.py chooses threshold and window on the TUNING part of the test file and
+reports its metrics on the FINAL part (``utils.custom_train_test_split`` with
+``test_size=0.7`` and no shuffling, i.e. scikit-learn's ``train_test_split``):
+
+* SWaT and WADI: tuning = the first ``n - ceil(0.7 n)`` rows, final = the rest;
+* BATADAL: the reverse (its first rows contain no attack), tuning = the last
+  ``ceil((1 - 0.7) n)`` rows, final = the rows before them.
+
+On SWaT (449 919 test rows) the final part starts at row 134 975. Every script that needs
+the border gets it from here instead of writing the number.
+"""
+from __future__ import annotations
+
+import csv
+import math
+from typing import NamedTuple
+
+TEST_SIZE = 0.7  # share of the test file in the final part (main_train.py default)
+
+TEST_FILES = {
+    "SWAT": "data/SWAT/SWATv0_test.csv",
+    "SWAT-CLEAN": "data/SWAT/SWATv0_test.csv",
+    "WADI": "data/WADI/WADI_test.csv",
+    "WADI-CLEAN": "data/WADI/WADI_test.csv",
+    "BATADAL": "data/BATADAL/test_dataset_1.csv",
+}
+
+
+class Bounds(NamedTuple):
+    """Half-open row ranges [start, end) of the two parts of a test file."""
+
+    tune_start: int
+    tune_end: int
+    final_start: int
+    final_end: int
+
+    def part(self, name: str) -> tuple:
+        """(start, end) of 'tune', 'final' or 'all'."""
+        if name == "tune":
+            return self.tune_start, self.tune_end
+        if name == "final":
+            return self.final_start, self.final_end
+        if name == "all":
+            return 0, max(self.tune_end, self.final_end)
+        raise ValueError(f"unknown part {name!r} (tune, final, all)")
+
+
+def bounds(dataset: str, n_rows: int, test_size: float = TEST_SIZE) -> Bounds:
+    """Row ranges of the tuning and final parts, exactly as
+    ``utils.custom_train_test_split(dataset, X, Y, test_size, shuffle=False)`` cuts them
+    (same float arithmetic as scikit-learn: ``n_test = ceil(test_size * n)``)."""
+    n = int(n_rows)
+    if n <= 0:
+        raise ValueError("n_rows must be positive")
+    if dataset == "BATADAL":
+        # custom_train_test_split calls train_test_split(..., test_size=1 - test_size)
+        # and keeps the HEAD as the final part, the tail as the tuning part.
+        n_tune = int(math.ceil((1 - test_size) * n))
+        return Bounds(n - n_tune, n, 0, n - n_tune)
+    n_final = int(math.ceil(test_size * n))
+    return Bounds(0, n - n_final, n - n_final, n)
+
+
+def final_start(dataset: str, n_rows: int, test_size: float = TEST_SIZE) -> int:
+    """First row of the final part. Only for datasets whose final part is the tail."""
+    b = bounds(dataset, n_rows, test_size)
+    if b.final_end != n_rows:
+        raise ValueError(f"the final part of {dataset} is not the tail of the test file; "
+                         "use splits.bounds()")
+    return b.final_start
+
+
+def test_rows(dataset: str) -> int:
+    """Number of data rows of the processed test file (header excluded), without
+    loading it into memory. Run from the repository root."""
+    try:
+        path = TEST_FILES[dataset]
+    except KeyError:
+        raise ValueError(f"unknown dataset {dataset!r}") from None
+    with open(path, newline="") as fd:
+        return sum(1 for _ in csv.reader(fd)) - 1

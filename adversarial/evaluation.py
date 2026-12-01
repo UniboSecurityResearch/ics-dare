@@ -16,6 +16,8 @@ from typing import Any, Dict, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+import splits
+
 from .context import AttackContext
 from .detector import (
     repo_cached_detect,
@@ -312,13 +314,9 @@ def run_sanity_check(ctx: AttackContext) -> None:
         )
     # Same split as training: main_train.py tunes the threshold on one part of the test
     # file and reports metrics on the rest (utils.custom_train_test_split, test 70%).
-    # SWaT/WADI: tuning = first 30%, final = last 70%. BATADAL: the reverse.
-    n_rows = len(ctx.x_test)
-    n_small = n_rows - int(math.ceil(0.7 * n_rows))
-    if args.dataset == "BATADAL":
-        final_mask = all_indices < (n_rows - int(math.ceil(0.3 * n_rows)))
-    else:
-        final_mask = all_indices >= n_small
+    # SWaT/WADI: tuning = first 30%, final = last 70%. BATADAL: the reverse (splits.py).
+    part = splits.bounds(args.dataset, len(ctx.x_test))
+    final_mask = (all_indices >= part.final_start) & (all_indices < part.final_end)
     for label, pred, drop in rows:
         sel = final_mask.copy()
         sel[:drop] = False

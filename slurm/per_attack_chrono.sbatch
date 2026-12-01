@@ -37,5 +37,5 @@ done
     --env "TF_FORCE_GPU_ALLOW_GROWTH=true" \
     --env "PYTHONUNBUFFERED=1" \
     "$REPO/sip.sif" \
-    python3 -u -m tools.per_attack_detection --out-dir "$OUT" --final-start 134975 "${DIRS[@]}" \
+    python3 -u -m tools.per_attack_detection --out-dir "$OUT" "${DIRS[@]}" \
     2>&1 | tee "$OUT/summary.txt"

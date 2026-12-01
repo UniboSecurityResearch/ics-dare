@@ -22,7 +22,7 @@ of E no longer detected. ASR = evasions / |E|. Clean DR = |E| / targets.
 checkpoint with lowest loss (best_loss). The standard deviation is the sample
 one (n - 1); it is empty with a single seed.
 "Final split only": the first 30% of the SWaT test file (rows before
---final-start, default 134975 of 449919) is the part used in training to choose
+--final-start, default from splits.py: 134975 of 449919) is the part used in training to choose
 theta and the window, and it holds 14 of the 32 attacks. The *_final columns
 and the second printed table count only the targets after that row, i.e. the
 18 attacks the detector was not tuned on. They refer to the same checkpoint
@@ -286,11 +286,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--root", default="outputs/sweep_v2")
     parser.add_argument("--out", default=None, help="default: <root>/analysis")
-    parser.add_argument("--final-start", type=int, default=134975,
+    parser.add_argument("--dataset", default="SWAT-CLEAN",
+                        help="dataset of the sweep (for the final split)")
+    parser.add_argument("--final-start", type=int, default=None,
                         help="first test row of the final split (rows before it were "
-                             "used to tune theta and window); default is SWaT, "
-                             "449919 - ceil(0.7 * 449919)")
+                             "used to tune theta and window); default: splits.py, from "
+                             "the dataset's test file (SWaT: 134975)")
     args = parser.parse_args()
+    if args.final_start is None:
+        import splits
+        args.final_start = splits.final_start(args.dataset, splits.test_rows(args.dataset))
     root = Path(args.root)
     out = Path(args.out) if args.out else root / "analysis"
     out.mkdir(parents=True, exist_ok=True)
