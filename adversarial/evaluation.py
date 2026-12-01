@@ -16,16 +16,41 @@ from typing import Any, Dict, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+import attack_table
 import splits
+from evaluation import evaluate_part, summary as ipal_summary, write_metrics
 
 from .context import AttackContext
 from .detector import (
+    full_series_detection,
     repo_cached_detect,
     series_instance_scores,
     windowed_target_detection,
 )
 from .errors import detector_score_numpy, model_errors_numpy
 from .targets import infer_attack_labels, valid_target_bounds
+
+
+# IPAL metrics copied into summary.csv (all of them are in ipal_metrics.json)
+IPAL_HEADLINE = ["F1", "Detected-Scenarios-Percent", "Average-Time-to-Detection", "FPA",
+                 "eTaF1", "Affiliation-F1"]
+
+
+def ipal_part_metrics(ctx: AttackContext, full, part: str = "final") -> Dict[str, Any]:
+    """Every IPAL metric (evaluation/) of the detector's decisions on one part of the test
+    file; ``full`` is a result of full_series_detection. Attack ids are the documented
+    numbers of attack_table.py (labelled runs numbered 1, 2, ... if the table does not
+    match the labels)."""
+    first, _, window_full = full
+    flagged = np.zeros(len(ctx.x_test), dtype=bool)
+    flagged[first:first + len(window_full)] = window_full
+    ids = getattr(ctx, "_attack_ids", None)
+    if ids is None:
+        ids = attack_table.row_ids(ctx.args.dataset, infer_attack_labels(ctx.args.dataset, ctx.labels),
+                                   strict=False)
+        ctx._attack_ids = ids
+    metrics, _, _ = evaluate_part(flagged, ids, ctx.args.dataset, part, first, first + len(window_full))
+    return metrics
 
 
 def evaluate_series(ctx: AttackContext, x_series: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
@@ -119,7 +144,8 @@ def save_run(
     # once in build_context; the adversarial one is computed here.
     detect_before = ctx.clean_detect_point
     detect_before_window = ctx.clean_detect_window
-    detect_after, detect_after_window = windowed_target_detection(ctx, x_adv)
+    full_after = full_series_detection(ctx, x_adv)
+    detect_after, detect_after_window = windowed_target_detection(ctx, x_adv, full_after)
 
     if detect_before_window is not None and detect_after_window is not None:
         if goal == "evasion":
@@ -204,6 +230,19 @@ def save_run(
                 "detection_rate_after": None,
             }
         )
+
+    # IPAL metrics of the whole final part (detected attacks, time to detection, separate
+    # false alarms, time-aware F1), clean and attacked series: ipal_metrics.json; the
+    # headline ones also in summary.csv as ipal_before_<metric> / ipal_after_<metric>.
+    if full_after is not None and ctx.clean_full_detection is not None:
+        before = getattr(ctx, "_ipal_clean", None)
+        if before is None:
+            before = ipal_part_metrics(ctx, ctx.clean_full_detection)
+            ctx._ipal_clean = before
+        after = ipal_part_metrics(ctx, full_after)
+        write_metrics(run_dir / "ipal_metrics.json", {"part": "final", "before": before, "after": after})
+        summary.update(ipal_summary(before, IPAL_HEADLINE, "ipal_before_"))
+        summary.update(ipal_summary(after, IPAL_HEADLINE, "ipal_after_"))
 
     # Detector provenance recorded in BOTH summary.csv and attack_config.json.
     summary.update(

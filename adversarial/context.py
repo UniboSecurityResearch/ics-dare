@@ -75,3 +75,5 @@ class AttackContext:
     clean_detect_point: Optional[np.ndarray]
     clean_detect_window: Optional[np.ndarray]
     protected: Set[int]
+    # (first, point_full, window_full) of the clean test series: full_series_detection
+    clean_full_detection: Optional[Any] = None

@@ -52,8 +52,12 @@ def attack_rows(root):
     return rows
 
 
-def erba_rows(root):
-    """One row per (detector, defense, attack) of the `erba` evaluations (phase 3)."""
+IPAL_COLUMNS = ["F1", "Detected-Scenarios-Percent", "Average-Time-to-Detection", "FPA", "eTaF1"]
+
+
+def concealment_rows(root):
+    """One row per (detector, defense, attack) of the `main_purification.py evaluate`
+    runs (phase 3: a defense against the concealment attacks of Erba et al.)."""
     rows = []
     for path in sorted(glob.glob(os.path.join(root, "**", "summary.json"), recursive=True)):
         with open(path) as fd:
@@ -68,7 +72,9 @@ def erba_rows(root):
                              variant=variant or "plain", operating_point=d.get("operating_point", "search"),
                              theta=d["theta"], window=d["window"], attack=name, flagged=r["flagged"],
                              flagged_std=r.get("flagged_std", ""), attacks_detected=r["attacks_detected"],
-                             draws=s["eval_draws"], block=s["block_length"], minutes=round(s["runtime_seconds"] / 60, 1)))
+                             draws=s["eval_draws"], block=s["block_length"], minutes=round(s["runtime_seconds"] / 60, 1),
+                             # evaluate --full-final: IPAL metrics of the whole final split
+                             **{k: r.get(f"ipal_{k}", "") for k in IPAL_COLUMNS}))
     return rows
 
 
@@ -125,12 +131,12 @@ def main():
     for root in args.roots:
         cal = calib_rows(root)
         att = attack_rows(root)
-        erb = erba_rows(root)
+        erb = concealment_rows(root)
         write(cal, os.path.join(root, "table_calibration.csv"))
         write(att, os.path.join(root, "table_attacks.csv"))
-        write(erb, os.path.join(root, "table_erba.csv"))
+        write(erb, os.path.join(root, "table_concealment.csv"))
         if erb:
-            print(f"== {root}: Erba-style attacks (share of attack block rows flagged / attacks detected)")
+            print(f"== {root}: concealment attacks (share of attack block rows flagged / attacks detected)")
             attacks = sorted({r["attack"] for r in erb}, key=lambda a: (a != "none", a))
             print("  " + " " * 52 + "  ".join(f"{a[:22]:>22}" for a in attacks))
             keyf = lambda r: (r["model"], r["purifier"], float(r["level"] or 0), r["variant"])

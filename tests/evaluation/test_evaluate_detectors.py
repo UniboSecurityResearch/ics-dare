@@ -25,7 +25,8 @@ def fake_decisions(model_dir, dataset, batch_size=4096, gru_rule="same"):
 def test_tool_writes_ipal_files_that_reproduce_its_metrics(tmp_path, monkeypatch):
     monkeypatch.setattr(tool, "detector_decisions", fake_decisions)
     out = tmp_path / "eval"
-    monkeypatch.setattr(sys, "argv", ["evaluate_detectors", "--parts", "tune", "final",
+    # a dataset without an attack table: the synthetic runs are numbered 1, 2, ...
+    monkeypatch.setattr(sys, "argv", ["evaluate_detectors", "--parts", "tune", "final", "--dataset", "SYNTHETIC",
                                       "--out", str(out), "models/a", "models/bb"])
     tool.main()
 

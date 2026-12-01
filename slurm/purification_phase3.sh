@@ -19,7 +19,7 @@
 #         checked) and the purifier's levels. Variants: plain; A = the prediction is
 #         compared with the row as observed (--observed raw); B = the actuator channels are
 #         not purified (--keep-actuators); AB = both
-#  erba   every defense (detector x purifier x level x variant), and the undefended
+#  eval   every defense (detector x purifier x level x variant), and the undefended
 #         detector: block rows flagged / attacks detected without attack, after the four
 #         black-box concealments, and after the white-box attack of Erba & Tippenhauer
 #         (DIMVA 2023) against the undefended detector (the attacker does not know the
@@ -110,7 +110,7 @@ else
     rm -rf "$TD"
 fi
 mkdir -p "$TD"
-PT=$TD/prep.txt; CT=$TD/calib.txt; ET=$TD/erba.txt
+PT=$TD/prep.txt; CT=$TD/calib.txt; ET=$TD/eval.txt
 : > "$PT"; : > "$CT"; : > "$ET"
 SKIPPED=0
 done_already() { [[ -e "$1/DONE" ]]; }
@@ -147,18 +147,18 @@ done <<< "$PURIFIERS"
 NPZ=""; for C in "${CONCEALS[@]}"; do NPZ="$NPZ $P3/conceal/$C/concealed.npz"; done
 ev() {  # ev <run> <calib folder> <defense tag> <level-0 tag> <output folder> <white-box targets...>
     local RUN=$1 C=$2 T=$3 T0=$4 O=$5; shift 5
-    add "$ET" "$O" main_purification.py erba --dataset SWAT-CLEAN --model-dir "models/$RUN" \
+    add "$ET" "$O" main_purification.py evaluate --dataset SWAT-CLEAN --model-dir "models/$RUN" \
         --defense "$C/defense_$T.json" --require-reproduction "$C/$T0.json" --concealed$NPZ --whitebox "$@" \
         --controlled "$CONTROLLED" --wb-iters "$WB_ITERS" --eot "$EOT" --eval-draws "$DRAWS" --block-length "$BLOCK"
 }
 for RUN in "${RUNS[@]}"; do   # the undefended detector (level 0 of the plain DiffPure calibration)
     C=$P3/$RUN/calib/diffpure_plain
-    ev "$RUN" "$C" "$(tag diffpure 0 plain)" "$(tag diffpure 0 plain)" "$P3/$RUN/erba/none" undefended
+    ev "$RUN" "$C" "$(tag diffpure 0 plain)" "$(tag diffpure 0 plain)" "$P3/$RUN/eval/none" undefended
 done
 while IFS='|' read -r KIND LEVELS OPTS; do
     for L in $LEVELS; do for V in $VARIANTS; do valid "$KIND" "$V" || continue; for RUN in "${RUNS[@]}"; do
         C=$P3/$RUN/calib/${KIND}_$V
-        ev "$RUN" "$C" "$(tag "$KIND" "$L" "$V")" "$(tag "$KIND" 0 "$V")" "$P3/$RUN/erba/${KIND}_l${L}_$V" undefended defended
+        ev "$RUN" "$C" "$(tag "$KIND" "$L" "$V")" "$(tag "$KIND" 0 "$V")" "$P3/$RUN/eval/${KIND}_l${L}_$V" undefended defended
     done; done; done
 done <<< "$PURIFIERS"
 
@@ -206,7 +206,7 @@ if (( NC > 0 )); then
 fi
 if (( NE > 0 )); then
     J=$(sub --array=0-$((NE - 1))%3 --time=12:00:00 --mail-type=END,FAIL "${DEP[@]}" --export=ALL,TASKS="$REPO/$ET" slurm/purification.sbatch)
-    echo "phase3_erba $J" >> "$P3/jobs.txt"
+    echo "phase3_eval $J" >> "$P3/jobs.txt"
 fi
 cat "$P3/jobs.txt"
 echo "Report, also while running: bash slurm/purification_phase3.sh --report"

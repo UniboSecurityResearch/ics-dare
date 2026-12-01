@@ -1,0 +1,1024 @@
+{
+ "dataset": "SWAT",
+ "test_file": "data/SWAT/SWATv0_test.csv",
+ "sources": {
+  "rows": "the labels written by data/<DATASET>/process_*.py (corrected times, see swat-corrections.md / wadi-corrections.md); start inclusive, end exclusive",
+  "doc": "attack numbers of the dataset documentation (iTrust)",
+  "description_attack_points_ipal": "ipal_datasets (github.com/ipal-ids/ipal_datasets, commit 2fae854, MIT licence, Wolsing et al. RAID 2022): <DATASET>/attacks.json; ipal start/end are its timestamps (UTC+1 epoch for SWaT), inclusive",
+  "targets_manipulations": "ics-anomaly-attribution (github.com/pwwl/ics-anomaly-attribution, commit 91e6947, Apache-2.0, Fung et al. NDSS 2024): utils/attack_utils.py get_attack_indices (true_labels) and get_attack_sds (feature, pattern, magnitude in standard deviations)"
+ },
+ "attacks": [
+  {
+   "id": 1,
+   "doc": [
+    1
+   ],
+   "start": 1738,
+   "end": 2673,
+   "description": "Open MV101",
+   "attack_points": [
+    "MV101"
+   ],
+   "targets": [
+    "MV101"
+   ],
+   "manipulations": [
+    {
+     "feature": "MV101",
+     "pattern": "cons",
+     "magnitude": 0.61
+    }
+   ],
+   "ipal": [
+    {
+     "id": "1",
+     "start": 1451294954,
+     "end": 1451295893
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "doc": [
+    2
+   ],
+   "start": 3046,
+   "end": 3491,
+   "description": "Turn on P102",
+   "attack_points": [
+    "P102"
+   ],
+   "targets": [
+    "P102"
+   ],
+   "manipulations": [
+    {
+     "feature": "P102",
+     "pattern": "cons",
+     "magnitude": 100
+    }
+   ],
+   "ipal": [
+    {
+     "id": "2",
+     "start": 1451296268,
+     "end": 1451296710
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "doc": [
+    3
+   ],
+   "start": 4901,
+   "end": 5283,
+   "description": "Increase by 1 mm every second",
+   "attack_points": [
+    "LIT101"
+   ],
+   "targets": [
+    "LIT101"
+   ],
+   "manipulations": [
+    {
+     "feature": "LIT101",
+     "pattern": "line",
+     "magnitude": 2.77
+    }
+   ],
+   "ipal": [
+    {
+     "id": "3",
+     "start": 1451298120,
+     "end": 1451298502
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "doc": [
+    6
+   ],
+   "start": 7233,
+   "end": 7432,
+   "description": "Set value of AIT202 as 6",
+   "attack_points": [
+    "AIT202"
+   ],
+   "targets": [
+    "AIT202"
+   ],
+   "manipulations": [
+    {
+     "feature": "AIT202",
+     "pattern": "cons",
+     "magnitude": 26.56
+    }
+   ],
+   "ipal": [
+    {
+     "id": "6",
+     "start": 1451300455,
+     "end": 1451300650
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "doc": [
+    7
+   ],
+   "start": 7685,
+   "end": 8113,
+   "description": "Water level increased above HH",
+   "attack_points": [
+    "LIT301"
+   ],
+   "targets": [
+    "LIT301"
+   ],
+   "manipulations": [
+    {
+     "feature": "LIT301",
+     "pattern": "cons",
+     "magnitude": 3.17
+    }
+   ],
+   "ipal": [
+    {
+     "id": "7",
+     "start": 1451300905,
+     "end": 1451301333
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "doc": [
+    8
+   ],
+   "start": 11385,
+   "end": 12355,
+   "description": "Set value of DPIT as >40kpa",
+   "attack_points": [
+    "DPIT301"
+   ],
+   "targets": [
+    "DPIT301"
+   ],
+   "manipulations": [
+    {
+     "feature": "DPIT301",
+     "pattern": "cons",
+     "magnitude": 4.2
+    }
+   ],
+   "ipal": [
+    {
+     "id": "8",
+     "start": 1451304610,
+     "end": 1451305573
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "doc": [
+    10,
+    11
+   ],
+   "start": 15361,
+   "end": 16084,
+   "description": "Set value of FIT401 as <0.7; Set value of FIT401 as 0",
+   "attack_points": [
+    "FIT401"
+   ],
+   "targets": [
+    "FIT401"
+   ],
+   "manipulations": [
+    {
+     "feature": "FIT401",
+     "pattern": "cons",
+     "magnitude": -17
+    }
+   ],
+   "ipal": [
+    {
+     "id": "10",
+     "start": 1451308580,
+     "end": 1451308740
+    },
+    {
+     "id": "11",
+     "start": 1451308740,
+     "end": 1451309300
+    }
+   ],
+   "note": "documented as two attacks (10: FIT401 < 0.7, 11: FIT401 = 0), one labelled run here"
+  },
+  {
+   "id": 13,
+   "doc": [
+    13
+   ],
+   "start": 90662,
+   "end": 90917,
+   "description": "Close MV304",
+   "attack_points": [
+    "MV304"
+   ],
+   "targets": [
+    "MV304"
+   ],
+   "manipulations": [
+    {
+     "feature": "MV304",
+     "pattern": "cons",
+     "magnitude": -0.1
+    }
+   ],
+   "ipal": [
+    {
+     "id": "13",
+     "start": 1451383885,
+     "end": 1451384117
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "doc": [
+    16
+   ],
+   "start": 93424,
+   "end": 93705,
+   "description": "Decrease LIT301 water level by 1 mm each second",
+   "attack_points": [
+    "LIT301"
+   ],
+   "targets": [
+    "LIT301"
+   ],
+   "manipulations": [
+    {
+     "feature": "LIT301",
+     "pattern": "line",
+     "magnitude": -3.38
+    }
+   ],
+   "ipal": [
+    {
+     "id": "16",
+     "start": 1451386645,
+     "end": 1451386920
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "doc": [
+    17
+   ],
+   "start": 103092,
+   "end": 103797,
+   "description": "Do not let MV303 open",
+   "attack_points": [
+    "MV303"
+   ],
+   "targets": [
+    "MV303"
+   ],
+   "manipulations": [
+    {
+     "feature": "MV303",
+     "pattern": "cons",
+     "magnitude": -0.12
+    }
+   ],
+   "ipal": [
+    {
+     "id": "17",
+     "start": 1451396292,
+     "end": 1451397008
+    }
+   ]
+  },
+  {
+   "id": 19,
+   "doc": [
+    19
+   ],
+   "start": 115822,
+   "end": 116080,
+   "description": "Set value of AIT504 to 16 uS/cm",
+   "attack_points": [
+    "AIT504"
+   ],
+   "targets": [
+    "AIT504"
+   ],
+   "manipulations": [
+    {
+     "feature": "AIT504",
+     "pattern": "cons",
+     "magnitude": 0.58
+    }
+   ],
+   "ipal": [
+    {
+     "id": "19",
+     "start": 1451409043,
+     "end": 1451409301
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "doc": [
+    20
+   ],
+   "start": 116123,
+   "end": 116515,
+   "description": "Set value of AIT504 to 255 uS/cm",
+   "attack_points": [
+    "AIT504"
+   ],
+   "targets": [
+    "AIT504"
+   ],
+   "manipulations": [
+    {
+     "feature": "AIT504",
+     "pattern": "cons",
+     "magnitude": 36.31
+    }
+   ],
+   "ipal": [
+    {
+     "id": "20",
+     "start": 1451409343,
+     "end": 1451409737
+    }
+   ]
+  },
+  {
+   "id": 21,
+   "doc": [
+    21
+   ],
+   "start": 116999,
+   "end": 117701,
+   "description": "Keep MV101 on continuously; Value of LIT101 set as 700 mm",
+   "attack_points": [
+    "MV101",
+    "LIT101"
+   ],
+   "targets": [
+    "LIT101"
+   ],
+   "manipulations": [
+    {
+     "feature": "LIT101",
+     "pattern": "cons",
+     "magnitude": 0.92
+    },
+    {
+     "feature": "MV101",
+     "pattern": "cons",
+     "magnitude": 0.61
+    }
+   ],
+   "ipal": [
+    {
+     "id": "21",
+     "start": 1451410200,
+     "end": 1451410920
+    }
+   ]
+  },
+  {
+   "id": 22,
+   "doc": [
+    22
+   ],
+   "start": 132896,
+   "end": 133362,
+   "description": "Stop UV401; Value of AIT502 set as 150; Force P501 to remain on",
+   "attack_points": [
+    "UV401",
+    "AIT502",
+    "P501"
+   ],
+   "targets": [
+    "UV401",
+    "AIT502"
+   ],
+   "manipulations": [
+    {
+     "feature": "UV401",
+     "pattern": "cons",
+     "magnitude": -17.64
+    },
+    {
+     "feature": "P501",
+     "pattern": "cons",
+     "magnitude": -17.19
+    }
+   ],
+   "ipal": [
+    {
+     "id": "22",
+     "start": 1451426118,
+     "end": 1451426580
+    }
+   ]
+  },
+  {
+   "id": 23,
+   "doc": [
+    23
+   ],
+   "start": 142927,
+   "end": 143611,
+   "description": "Value of DPIT301 set to >0.4 bar; Keep MV302 open; Keep P602 closed",
+   "attack_points": [
+    "P602",
+    "DPIT301",
+    "MV302"
+   ],
+   "targets": [
+    "DPIT301"
+   ],
+   "manipulations": [
+    {
+     "feature": "DPIT301",
+     "pattern": "cons",
+     "magnitude": -2.39
+    },
+    {
+     "feature": "MV302",
+     "pattern": "cons",
+     "magnitude": 0.48
+    },
+    {
+     "feature": "P602",
+     "pattern": "cons",
+     "magnitude": -0.09
+    }
+   ],
+   "ipal": [
+    {
+     "id": "23",
+     "start": 1451436154,
+     "end": 1451436850
+    }
+   ]
+  },
+  {
+   "id": 24,
+   "doc": [
+    24
+   ],
+   "start": 172268,
+   "end": 172588,
+   "description": "Turn off P203 and P205",
+   "attack_points": [
+    "P203",
+    "P205"
+   ],
+   "targets": [
+    "P203",
+    "P205"
+   ],
+   "manipulations": [
+    {
+     "feature": "P203",
+     "pattern": "cons",
+     "magnitude": -1.72
+    }
+   ],
+   "ipal": [
+    {
+     "id": "24",
+     "start": 1451465468,
+     "end": 1451465788
+    }
+   ]
+  },
+  {
+   "id": 25,
+   "doc": [
+    25
+   ],
+   "start": 172892,
+   "end": 173499,
+   "description": "Set value of LIT401 as 1000; P402 is kept on",
+   "attack_points": [
+    "LIT401",
+    "P401"
+   ],
+   "targets": [
+    "LIT401"
+   ],
+   "manipulations": [
+    {
+     "feature": "LIT401",
+     "pattern": "cons",
+     "magnitude": 1.32
+    },
+    {
+     "feature": "P402",
+     "pattern": "cons",
+     "magnitude": 0.06
+    }
+   ],
+   "ipal": [
+    {
+     "id": "25",
+     "start": 1451466110,
+     "end": 1451466721
+    }
+   ]
+  },
+  {
+   "id": 26,
+   "doc": [
+    26
+   ],
+   "start": 198273,
+   "end": 199716,
+   "description": "P101 is turned on continuously; Set value of LIT301 as 801mm",
+   "attack_points": [
+    "P101",
+    "LIT301"
+   ],
+   "targets": [
+    "P101",
+    "LIT301"
+   ],
+   "manipulations": [
+    {
+     "feature": "P101",
+     "pattern": "cons",
+     "magnitude": 0.58
+    },
+    {
+     "feature": "LIT301",
+     "pattern": "cons",
+     "magnitude": -1.04
+    }
+   ],
+   "ipal": [
+    {
+     "id": "26",
+     "start": 1451491496,
+     "end": 1451492940
+    }
+   ]
+  },
+  {
+   "id": 27,
+   "doc": [
+    27
+   ],
+   "start": 227828,
+   "end": 228362,
+   "description": "Keep P302 on continuously; Value of LIT401 set as 600mm till 1:26:01",
+   "attack_points": [
+    "P302",
+    "LIT401"
+   ],
+   "targets": [
+    "LIT401"
+   ],
+   "manipulations": [
+    {
+     "feature": "LIT401",
+     "pattern": "cons",
+     "magnitude": -3.19
+    },
+    {
+     "feature": "P302",
+     "pattern": "cons",
+     "magnitude": 0.47
+    }
+   ],
+   "ipal": [
+    {
+     "id": "27",
+     "start": 1451521028,
+     "end": 1451522718
+    }
+   ]
+  },
+  {
+   "id": 28,
+   "doc": [
+    28
+   ],
+   "start": 229519,
+   "end": 263727,
+   "description": "Close P302",
+   "attack_points": [
+    "P302"
+   ],
+   "targets": [
+    "P302"
+   ],
+   "manipulations": [
+    {
+     "feature": "P302",
+     "pattern": "cons",
+     "magnitude": -2.14
+    }
+   ],
+   "ipal": [
+    {
+     "id": "28",
+     "start": 1451522719,
+     "end": 1451556927
+    }
+   ]
+  },
+  {
+   "id": 30,
+   "doc": [
+    30
+   ],
+   "start": 280023,
+   "end": 281185,
+   "description": "Turn P101 on continuously; Turn MV101 on continuously; Set value of LIT101 as 700mm; P102 started itself because LIT301 level became low",
+   "attack_points": [
+    "LIT101",
+    "P101",
+    "MV201"
+   ],
+   "targets": [
+    "P101",
+    "MV201",
+    "LIT101"
+   ],
+   "manipulations": [
+    {
+     "feature": "P101",
+     "pattern": "cons",
+     "magnitude": 0.58
+    },
+    {
+     "feature": "MV201",
+     "pattern": "cons",
+     "magnitude": 0.57
+    },
+    {
+     "feature": "LIT101",
+     "pattern": "cons",
+     "magnitude": 0.92
+    }
+   ],
+   "ipal": [
+    {
+     "id": "30",
+     "start": 1451573260,
+     "end": 1451574430
+    }
+   ]
+  },
+  {
+   "id": 31,
+   "doc": [
+    31
+   ],
+   "start": 302653,
+   "end": 303020,
+   "description": "Set LIT401 to less than L",
+   "attack_points": [
+    "LIT401"
+   ],
+   "targets": [
+    "LIT401"
+   ],
+   "manipulations": [
+    {
+     "feature": "LIT401",
+     "pattern": "cons",
+     "magnitude": -3.19
+    }
+   ],
+   "ipal": [
+    {
+     "id": "31",
+     "start": 1451595934,
+     "end": 1451596300
+    }
+   ]
+  },
+  {
+   "id": 32,
+   "doc": [
+    32
+   ],
+   "start": 347718,
+   "end": 348315,
+   "description": "Set LIT301 to above HH",
+   "attack_points": [
+    "LIT301"
+   ],
+   "targets": [
+    "LIT301"
+   ],
+   "manipulations": [
+    {
+     "feature": "LIT301",
+     "pattern": "cons",
+     "magnitude": 3.18
+    }
+   ],
+   "ipal": [
+    {
+     "id": "32",
+     "start": 1451640960,
+     "end": 1451641560
+    }
+   ]
+  },
+  {
+   "id": 33,
+   "doc": [
+    33
+   ],
+   "start": 361243,
+   "end": 361674,
+   "description": "Set LIT101 to above H",
+   "attack_points": [
+    "LIT101"
+   ],
+   "targets": [
+    "LIT101"
+   ],
+   "manipulations": [
+    {
+     "feature": "LIT101",
+     "pattern": "cons",
+     "magnitude": 1.75
+    }
+   ],
+   "ipal": [
+    {
+     "id": "33",
+     "start": 1451654472,
+     "end": 1451654915
+    }
+   ]
+  },
+  {
+   "id": 34,
+   "doc": [
+    34
+   ],
+   "start": 371519,
+   "end": 371618,
+   "description": "Turn P101 off",
+   "attack_points": [
+    "P101"
+   ],
+   "targets": [
+    "P101"
+   ],
+   "manipulations": [
+    {
+     "feature": "P101",
+     "pattern": "cons",
+     "magnitude": -1.72
+    }
+   ],
+   "ipal": [
+    {
+     "id": "34",
+     "start": 1451664760,
+     "end": 1451664860
+    }
+   ]
+  },
+  {
+   "id": 35,
+   "doc": [
+    35
+   ],
+   "start": 371893,
+   "end": 372374,
+   "description": "Turn P101 off; Keep P102 off",
+   "attack_points": [
+    "P101",
+    "P102"
+   ],
+   "targets": [
+    "P101"
+   ],
+   "manipulations": [
+    {
+     "feature": "P101",
+     "pattern": "cons",
+     "magnitude": -1.72
+    },
+    {
+     "feature": "P102",
+     "pattern": "cons",
+     "magnitude": 0.001
+    }
+   ],
+   "ipal": [
+    {
+     "id": "35",
+     "start": 1451665136,
+     "end": 1451665616
+    }
+   ]
+  },
+  {
+   "id": 36,
+   "doc": [
+    36
+   ],
+   "start": 389746,
+   "end": 390262,
+   "description": "Set LIT101 to less than LL",
+   "attack_points": [
+    "LIT101"
+   ],
+   "targets": [
+    "LIT101"
+   ],
+   "manipulations": [
+    {
+     "feature": "LIT101",
+     "pattern": "cons",
+     "magnitude": -2.82
+    }
+   ],
+   "ipal": [
+    {
+     "id": "36",
+     "start": 1451682961,
+     "end": 1451683500
+    }
+   ]
+  },
+  {
+   "id": 37,
+   "doc": [
+    37
+   ],
+   "start": 436672,
+   "end": 437046,
+   "description": "Close P501; Set value of FIT502 to 1.29 at 11:18:36",
+   "attack_points": [
+    "P501",
+    "FIT502"
+   ],
+   "targets": [
+    "FIT502"
+   ],
+   "manipulations": [
+    {
+     "feature": "FIT502",
+     "pattern": "cons",
+     "magnitude": 0.25
+    }
+   ],
+   "ipal": [
+    {
+     "id": "37",
+     "start": 1451729822,
+     "end": 1451730290
+    }
+   ]
+  },
+  {
+   "id": 38,
+   "doc": [
+    38
+   ],
+   "start": 437455,
+   "end": 437734,
+   "description": "Set value of AIT402 as 260; Set value of AIT502 to 260",
+   "attack_points": [
+    "AIT402",
+    "AIT502"
+   ],
+   "targets": [
+    "AIT402",
+    "AIT502"
+   ],
+   "manipulations": [
+    {
+     "feature": "AIT402",
+     "pattern": "cons",
+     "magnitude": 6.88
+    },
+    {
+     "feature": "AIT502",
+     "pattern": "cons",
+     "magnitude": 7.52
+    }
+   ],
+   "ipal": [
+    {
+     "id": "38",
+     "start": 1451730698,
+     "end": 1451730978
+    }
+   ]
+  },
+  {
+   "id": 39,
+   "doc": [
+    39
+   ],
+   "start": 438184,
+   "end": 438584,
+   "description": "Set value of FIT401 as 0.5; Set value of AIT502 as 140 mV",
+   "attack_points": [
+    "FIT401",
+    "AIT502"
+   ],
+   "targets": [
+    "FIT401",
+    "AIT502"
+   ],
+   "manipulations": [
+    {
+     "feature": "FIT401",
+     "pattern": "cons",
+     "magnitude": -12
+    }
+   ],
+   "ipal": [
+    {
+     "id": "39",
+     "start": 1451731428,
+     "end": 1451731828
+    }
+   ]
+  },
+  {
+   "id": 40,
+   "doc": [
+    40
+   ],
+   "start": 438659,
+   "end": 438955,
+   "description": "Set value of FIT401 as 0",
+   "attack_points": [
+    "FIT401"
+   ],
+   "targets": [
+    "FIT401"
+   ],
+   "manipulations": [
+    {
+     "feature": "FIT401",
+     "pattern": "cons",
+     "magnitude": -17
+    }
+   ],
+   "ipal": [
+    {
+     "id": "40",
+     "start": 1451731902,
+     "end": 1451732198
+    }
+   ]
+  },
+  {
+   "id": 41,
+   "doc": [
+    41
+   ],
+   "start": 443540,
+   "end": 445191,
+   "description": "decrease LIT301 value by 0.5 mm per second",
+   "attack_points": [
+    "LIT301"
+   ],
+   "targets": [
+    "LIT301"
+   ],
+   "manipulations": [
+    {
+     "feature": "LIT301",
+     "pattern": "line",
+     "magnitude": -5.66
+    }
+   ],
+   "ipal": [
+    {
+     "id": "41",
+     "start": 1451736782,
+     "end": 1451738471
+    }
+   ]
+  }
+ ]
+}

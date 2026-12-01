@@ -1,4 +1,4 @@
-# Ported from ipal_evaluate v1.3.2 (https://github.com/fkie-cad/ipal_evaluate, commit
+# Ported from ipal_evaluate v1.3.2 (https://github.com/ipal-ids/ipal_evaluate, commit
 # fd247ac, MIT licence: evaluation/LICENSE-ipal_evaluate). Changes: imports only; defines() returns three names instead of one comma-joined string, and the metric declares that it needs the attack file (both only change the keys written when the metric is skipped).
 
 from math import exp

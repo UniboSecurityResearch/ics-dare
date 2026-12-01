@@ -1,4 +1,4 @@
-# Ported from ipal_evaluate v1.3.2 (https://github.com/fkie-cad/ipal_evaluate, commit
+# Ported from ipal_evaluate v1.3.2 (https://github.com/ipal-ids/ipal_evaluate, commit
 # fd247ac, MIT licence: evaluation/LICENSE-ipal_evaluate): evaluate/evaluate.py. Changes:
 # the standard-library gzip replaces zlib_ng (same file format) and the evaluation loop is
 # in core.py. Same options and same output as `ipal-evaluate`.

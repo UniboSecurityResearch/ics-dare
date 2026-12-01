@@ -1,4 +1,4 @@
-# Ported from ipal_evaluate v1.3.2 (https://github.com/fkie-cad/ipal_evaluate, commit
+# Ported from ipal_evaluate v1.3.2 (https://github.com/ipal-ids/ipal_evaluate, commit
 # fd247ac, MIT licence: evaluation/LICENSE-ipal_evaluate): evaluate/utils.py and the
 # non-I/O part of evaluate/evaluate.py. Changes: the dataset checks are functions that
 # return an error message instead of calling exit().

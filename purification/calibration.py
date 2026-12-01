@@ -26,6 +26,7 @@ import metrics
 import utils
 from adversarial.constants import ONE_STEP_MODELS, POINT_MODELS
 from adversarial.detector import repo_cached_detect
+from evaluation import evaluate_part
 from .instances import Geometry
 
 
@@ -91,6 +92,19 @@ def detection_metrics(scores, labels, theta, window, model_type) -> Dict[str, fl
     yhat, y = _detect_eval(scores, labels, theta, window, model_type)
     return dict(f1=float(metrics.f1_score(yhat, y)), precision=float(metrics.precision(yhat, y)),
                 recall=float(metrics.recall(yhat, y)), fpr=float(metrics.false_positive_rate(yhat, y)))
+
+
+def ipal_final_metrics(scores, final_targets, ids, dataset: str, theta: float, window: int,
+                       model_type: str) -> Dict[str, float]:
+    """Every IPAL metric (evaluation/) of the decisions on the final part of the test file.
+    ``scores`` are the instance scores of ``final_targets`` (rows of the test file, every
+    scored row of the final part); ``ids`` the attack id of every test row
+    (attack_table.row_ids). Unlike main_train's F1, the first window-1 rows are not dropped."""
+    final_targets = np.asarray(final_targets, dtype=np.int64)
+    flagged = np.zeros(len(ids), dtype=bool)
+    flagged[final_targets] = repo_cached_detect(scores, theta, window, model_type, "same").astype(bool)
+    result, _, _ = evaluate_part(flagged, ids, dataset, "final", int(final_targets[0]), int(final_targets[-1]) + 1)
+    return result
 
 
 def grid_search(val_scores, tune_scores, tune_labels, final_scores, final_labels,

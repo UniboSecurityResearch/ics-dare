@@ -1,25 +1,49 @@
-# Adversarial attacks and purification for ICS anomaly detectors
+# Anomaly detection, attribution, adversarial attacks and purification for ICS
 
-Benchmark of adversarial attacks against deep-learning anomaly detectors for industrial
-control systems (SWaT, WADI, BATADAL), and of adversarial purification as a defense.
+Deep-learning anomaly detectors for industrial control systems (SWaT, WADI, BATADAL), in
+four stages that work on the same detectors, the same attacks and the same metrics:
+
+1. **detect**: six detectors, trained and evaluated with IPAL's metrics;
+2. **attribute**: which feature an alarm blames, against the feature the attack manipulated;
+3. **attack**: adversarial (gradient) and concealment attacks against the detectors;
+4. **defend**: adversarial purification, evaluated against those attacks.
 
 The detectors and the training code come from
 [`pwwl/ics-anomaly-detection`](https://github.com/pwwl/ics-anomaly-detection)
-(Fung et al., ESORICS 2022, see [Cite](#cite)). This fork adds a corrected attack suite
-(after Erba et al. and the FEVA-ICS benchmark), the concealment attacks of Erba et al.,
-and diffusion-based and other purification methods.
+(Fung et al., ESORICS 2022), the attribution methods from
+[`pwwl/ics-anomaly-attribution`](https://github.com/pwwl/ics-anomaly-attribution)
+(Fung et al., NDSS 2024), the evaluation from
+[`ipal_evaluate`](https://github.com/ipal-ids/ipal_evaluate) and the attack descriptions
+from [`ipal_datasets`](https://github.com/ipal-ids/ipal_datasets) (Wolsing et al., RAID
+2022); see [Cite](#cite). This repository adds a corrected attack suite (after Erba et
+al. and the FEVA-ICS benchmark), the concealment attacks of Erba et al., and
+diffusion-based and other purification methods.
+
+```text
+                 attack_table.py: the dataset's attacks and the features they manipulate
+                                            |
+  detector/ --> attribution/ --> adversarial/, concealment/ --> purification/
+      |              |                     |                         |
+      +--------------+------ evaluation/ (IPAL metrics) -------------+
+             on the clean, the attacked and the purified series
+```
 
 ## Repository layout
 
 ```text
 main_train.py            train a detector, choose threshold and window (the reference)
+main_attribution.py      attribution of alarms     -> attribution/
 main_adversarial.py      gradient attacks            -> adversarial/
-main_concealment.py      Erba-style concealment      -> concealment/
+main_concealment.py      concealment attacks (Erba et al.) -> concealment/
 main_purification.py     purification and its attacks -> purification/
 main_train_diffusion.py, main_train_purifier.py   models used by the purifiers
 main_data_cleaning.py    the Kolmogorov-Smirnov test behind the *-CLEAN datasets
-data_loader.py, utils.py, metrics.py, splits.py   shared library modules
+data_loader.py, utils.py, metrics.py   shared library modules
+splits.py                tuning and final parts of a test file
+attack_table.py          the dataset's attacks: rows, documented number, manipulated
+                         features (data/<DATASET>/attacks.json)
 detector/                the six detectors and their decision rule
+attribution/             attribution methods (Fung et al. NDSS 2024, ported to TF2)
 evaluation/              IPAL-style evaluation (ipal_evaluate, ported): point, scenario
                          and time-aware metrics, `python3 -m evaluation`
 tools/                   analysis scripts, `python3 -m tools.<script>`
@@ -35,9 +59,18 @@ outputs/, plots/, npys/  working folders written by the scripts (not tracked)
 |---|---|---|
 | Detectors: AE, CNN, DNN, GRU, LSTM, LIN | `main_train.py` | `detector/`, `data_loader.py`, `utils.py`, `metrics.py`, `splits.py` |
 | Evaluation of detectors (IPAL metrics) | `python3 -m tools.evaluate_detectors` | [`evaluation/`](evaluation/README.md) |
+| The dataset's attacks and their manipulated features | `attack_table.py` | `data/SWAT/attacks.json`, `data/WADI/attacks.json` |
+| Attribution (MSE, saliency, SmoothGrad, IG, EG, LEMNA, SHAP) | `main_attribution.py` | [`attribution/`](attribution/README.md) |
 | Gradient attacks (FGSM, PGD variants, CorrShift) | `main_adversarial.py` | [`adversarial/`](adversarial/README.md) |
 | Concealment attacks (replay, attacker autoencoder) | `main_concealment.py` | [`concealment/`](concealment/README.md) |
 | Purification (DiffPure and others) and its attacks | `main_purification.py` | [`purification/`](purification/README.md) |
+
+The IPAL metrics (attacks detected, time to detection, separate false alarms, eTaPR,
+affiliation, ...) are computed by every stage: `tools.evaluate_detectors` on clean data,
+`main_adversarial.py` and `main_concealment.py` before and after each attack
+(`ipal_metrics.json`, `ipal_before_*` / `ipal_after_*` columns), `main_purification.py
+calibrate` for every defense and `evaluate --full-final` under concealment attacks. Attack
+numbers are the documented ones everywhere (`attack_table.py`).
 | Analysis scripts | `python3 -m tools.<script>` | [`tools/`](tools/README.md) |
 | Cluster scripts (Slurm + Apptainer) | — | [`slurm/`](slurm/README.md) |
 
@@ -84,7 +117,7 @@ python -m purification.tests.test_defended
 python -m purification.tests.test_purifiers
 python -m purification.tests.test_attack_smoke
 python -m purification.tests.test_variants
-python -m purification.tests.test_erba             # about twenty minutes
+python -m purification.tests.test_concealment_eval # about twenty minutes
 ```
 
 ## Data
@@ -94,7 +127,11 @@ requested from iTrust (Singapore University of Technology and Design) with the
 [request form](https://www.sutd.edu.sg/itrust/request-for-datasets/); their terms forbid
 sharing the data, so every user makes their own request. Preparation: `data/SWAT/README.md`
 and `data/WADI/README.md`. The corrected attack intervals are documented in
-`swat-corrections.md` and `wadi-corrections.md`.
+`swat-corrections.md` and `wadi-corrections.md`; `data/SWAT/attacks.json` and
+`data/WADI/attacks.json` give, for each labelled attack, its rows, its documented number,
+IPAL's description and attack points, and the manipulated features used as ground truth
+by the attribution (`attack_table.py`; checked against the labels of `process_*.py` by
+`tests/test_attack_table.py`).
 
 `SWAT-CLEAN` and `WADI-CLEAN` are the same files without the features whose
 distribution differs between training and test (Kolmogorov-Smirnov test); pass these
@@ -124,12 +161,15 @@ python3 -m tools.retune_thresholds models/swatchrono_ae_s7
 # 3. evaluate it without attacker: point, scenario and time-aware metrics (evaluation/README.md)
 python3 -m tools.evaluate_detectors --parts tune final models/swatchrono_ae_s7
 
-# 4. attack it (theta and window from the model's .json): adversarial/README.md
+# 4. which feature does each alarm blame? (attribution/README.md)
+python3 main_attribution.py --model-dir models/swatchrono_cnn_s7
+
+# 5. attack it (theta and window from the model's .json): adversarial/README.md
 python3 main_adversarial.py --dataset SWAT-CLEAN --model-type AE \
     --model-path models/swatchrono_ae_s7/AE-SWAT-CLEAN-l5-cf3.0.h5 \
     --instance-threshold 0.1307833252882421 --detection-window 20 --sanity-check
 
-# 5. defend it and attack the defense: purification/README.md
+# 6. defend it and attack the defense: purification/README.md
 python3 main_purification.py calibrate --help
 ```
 
@@ -155,6 +195,16 @@ The evaluation metrics (`evaluation/`, see its README for the references of each
       booktitle =    {25th International Symposium on Research in Attacks, Intrusions and Defenses (RAID)},
       doi =          {10.1145/3545948.3545968},
       year =         {2022},
+    }
+
+The attribution methods (`attribution/`):
+
+    @inproceedings{fung2024attributions,
+      title =        {Attributions for {ML}-based {ICS} Anomaly Detection: From Theory to Practice},
+      author =       {Clement Fung and Eric Zeng and Lujo Bauer},
+      booktitle =    {Network and Distributed System Security Symposium (NDSS)},
+      doi =          {10.14722/ndss.2024.23216},
+      year =         {2024},
     }
 
 Works that use SWaT or WADI must credit "iTrust, Centre for Research in Cyber Security,

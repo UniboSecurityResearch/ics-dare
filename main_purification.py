@@ -15,9 +15,10 @@ Two sub-commands, run from the repository root:
              defense-blind attacker; evasion or false alarm. It changes past readings
              too (a worst case, not realisable per Erba et al. RICSS 2024).
 
-  conceal    black-box concealment of the final-split attacks (replay, autoencoder),
-  erba       a defense against no attack / a concealed series / the white-box attack of
-             Erba & Tippenhauer (DIMVA 2023): purification/erba.py.
+  conceal    black-box concealment of the final-split attacks (replay, autoencoder; the
+             attacks of Erba et al.), purification/concealment_eval.py
+  evaluate   a defense against no attack / a concealed series / the white-box concealment
+             attack of Erba & Tippenhauer (DIMVA 2023), purification/concealment_eval.py
 
   per-attack detection of whole attacks without an attacker.
 
@@ -43,7 +44,11 @@ import numpy as np
 import tensorflow as tf
 
 from adversarial.targets import actuator_indices
-from purification.calibration import build_splits, check_reproduction, detection_metrics, fixed_point, grid_search
+import attack_table
+from adversarial.targets import infer_attack_labels
+from evaluation import summary as ipal_summary
+from purification.calibration import (build_splits, check_reproduction, detection_metrics, fixed_point, grid_search,
+                                      ipal_final_metrics)
 from purification.common import GRIDS, git_state, load_data, load_detector, load_purifier, purifier_from_spec
 from purification.purifiers import KINDS as PURIFIER_KINDS, parse_options, purifier_tag
 from purification.instances import Scorer, make_geometry
@@ -109,12 +114,12 @@ def parse_args(argv=None):
     add_common(per)
     from purification.per_attack import add_per_attack_args
     add_per_attack_args(per)
-    from purification.erba import add_conceal_args, add_erba_args
+    from purification.concealment_eval import add_conceal_args, add_evaluate_args
     con = sub.add_parser("conceal", help="black-box concealment of the final-split attacks (Erba et al.)")
     add_conceal_args(con)
-    erb = sub.add_parser("erba", help="a defense against no attack / concealed / white-box (Erba et al.)")
-    add_common(erb)
-    add_erba_args(erb)
+    ev = sub.add_parser("evaluate", help="a defense against no attack / concealed series / white-box concealment")
+    add_common(ev)
+    add_evaluate_args(ev)
     return ap.parse_args(argv)
 
 
@@ -143,6 +148,14 @@ def calibration_tag(t_star: int, n_steps: int, sampler: str, keep_actuators: boo
             + {"search": "", "percentile": "_oppct", "stored": "_opstored"}[operating_point])
 
 
+def _pct(x) -> str:
+    return "-" if x is None else f"{100 * x:.1f}%"
+
+
+def _num(x) -> str:
+    return "-" if x is None else f"{x:.1f}"
+
+
 def calibrate(args) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -152,6 +165,8 @@ def calibrate(args) -> int:
     geom = make_geometry(model_type, history, args.target_offset, args.context, lookahead)
     x_train, x_test, y_test, cols = load_data(args.dataset)
     splits = build_splits(args.dataset, x_train, x_test, y_test, geom)
+    # documented attack ids of every test row, for the IPAL metrics of the final part
+    attack_ids = attack_table.row_ids(args.dataset, infer_attack_labels(args.dataset, y_test), strict=False)
     percentiles, windows = GRIDS[args.grid]
     metric = args.metric or (params.get("threshold_selection_metric") or ["F1"])[0]
     max_fpr = args.max_fpr if args.max_fpr is not None else params.get("threshold_max_fpr", 0.05)
@@ -234,12 +249,24 @@ def calibrate(args) -> int:
         # when only theta / window are needed)
         finals = ([scores(splits.x_test, splits.final_targets, d, 2) for d in range(1, args.draws + 1)]
                   if purifier.stochastic and args.draws > 0 else [final0])
+        ipal_draws = []
         for s in finals:
             draws.append(detection_metrics(s, splits.final_labels, res["theta"], res["window"], model_type))
             fixed.append(detection_metrics(s, splits.final_labels, stored_theta, stored_window, model_type))
+            # detected attacks, time to detection, separate false alarms, time-aware F1 (evaluation/)
+            ipal_draws.append(ipal_summary(ipal_final_metrics(s, splits.final_targets, attack_ids, args.dataset,
+                                                              res["theta"], res["window"], model_type)))
         agg = lambda rows, k: (float(np.mean([r[k] for r in rows])), float(np.std([r[k] for r in rows])))
+
+        def ipal_mean(key):
+            """Mean over the draws; None if undefined in every draw (e.g. no attack
+            detected: no time to detection)."""
+            values = [r[key] for r in ipal_draws if r.get(key) is not None]
+            return float(np.mean(values)) if values else None
+
         record["final_draws"] = draws
         record["final_draws_stored_threshold"] = fixed
+        record["final_draws_ipal"] = ipal_draws
         record["runtime_seconds"] = time.time() - started
         with open(out / f"{tag}.json", "w") as fd:
             json.dump(record, fd, indent=1, default=float)
@@ -262,11 +289,16 @@ def calibrate(args) -> int:
                    operating_point=args.operating_point, percentile=res["percentile"], window=res["window"],
                    theta=res["theta"], tune_f1=res["tune"]["f1"], final_f1=f1m, final_f1_std=f1s,
                    final_recall=rm, final_recall_std=rs, final_fpr=fm, final_fpr_std=fs,
-                   final_f1_stored_threshold=f1o, seconds=record["runtime_seconds"])
+                   final_f1_stored_threshold=f1o,
+                   final_scenarios=ipal_mean("Detected-Scenarios-Percent"),
+                   final_ttd=ipal_mean("Average-Time-to-Detection"),
+                   final_fpa=ipal_mean("FPA"), final_etaf1=ipal_mean("eTaF1"),
+                   seconds=record["runtime_seconds"])
         summary.append(row)
         print(f"{kind} level {level:g} (K={purifier.n_steps}): pct={res['percentile']} w={res['window']} "
               f"theta={res['theta']:.5g} | tune F1 {res['tune']['f1']:.4f} | final F1 {f1m:.4f}+-{f1s:.4f} "
-              f"recall {rm:.4f} FPR {fm:.4f} | with the undefended theta/window: F1 {f1o:.4f} "
+              f"recall {rm:.4f} FPR {fm:.4f} | attacks detected {_pct(row['final_scenarios'])} "
+              f"false alarms {_num(row['final_fpa'])} | with the undefended theta/window: F1 {f1o:.4f} "
               f"| {record['runtime_seconds']:.0f}s", flush=True)
     import csv
     with open(out / "summary.csv", "w", newline="") as fd:
@@ -284,11 +316,11 @@ def main() -> int:
         from purification.per_attack import run_per_attack
         return run_per_attack(args)
     if args.cmd == "conceal":
-        from purification.erba import run_conceal
+        from purification.concealment_eval import run_conceal
         return run_conceal(args)
-    if args.cmd == "erba":
-        from purification.erba import run_erba
-        return run_erba(args)
+    if args.cmd == "evaluate":
+        from purification.concealment_eval import run_evaluate
+        return run_evaluate(args)
     from purification.attack import run_attack
     return run_attack(args)
 

@@ -21,6 +21,7 @@ from .detector import (
     resolve_instance_threshold,
     resolve_kl_reference,
     resolve_thresholds,
+    full_series_detection,
     windowed_target_detection,
 )
 from .io_utils import load_epsilon, load_model_adapter, load_scaler, load_train_scaled
@@ -147,7 +148,8 @@ def build_context(args: argparse.Namespace) -> AttackContext:
     # attack/goal): the scalar theta+window detector over the whole series,
     # restricted to the selected targets.
     if instance_threshold is not None:
+        context.clean_full_detection = full_series_detection(context, x_test)
         context.clean_detect_point, context.clean_detect_window = (
-            windowed_target_detection(context, x_test)
+            windowed_target_detection(context, x_test, context.clean_full_detection)
         )
     return context

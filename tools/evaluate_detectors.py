@@ -7,7 +7,8 @@ the test file (tuning, final, see splits.py), writes in <out>/<model folder>/:
 
   <part>.ipal.gz        one IPAL message per row: id, timestamp (= row), malicious
                         (attack id or false), ids (the decision). No plant reading.
-  <part>.attacks.json   the labelled attacks of that part, IPAL format (inclusive ends)
+  <part>.attacks.json   the labelled attacks of that part, IPAL format (inclusive ends),
+                        with the documented attack numbers (attack_table.py)
   <part>.metrics.json   every metric of ipal-evaluate (evaluation/README.md)
 
 and <out>/summary_<part>.csv with the main metrics of all models (one row per model).
@@ -26,30 +27,9 @@ import sys
 
 import numpy as np
 
-import splits
-from evaluation import attack_ids, attacks_from_ids, evaluate_records, to_records
-from evaluation.adapters import write_attacks, write_ipal, write_metrics
+import attack_table
+from evaluation import SUMMARY, evaluate_part, write_attacks, write_ipal, write_metrics
 from tools.per_attack_detection import detector_decisions
-
-# Columns of the summary tables: the scalar metrics most used in ICS papers.
-SUMMARY = ["F1", "Precision", "Recall", "Fallout", "MCC",
-           "Detected-Scenarios-Percent", "Average-Time-to-Detection", "Detection-Delay",
-           "TPA", "FPA", "Penalty-Score",
-           "eTaP", "eTaR", "eTaF1",
-           "Affiliation-Precision", "Affiliation-Recall", "Affiliation-F1",
-           "NAB-score-default", "BATADAL"]
-
-
-def evaluate_part(decisions, ids, part, dataset):
-    """Metrics of one part of the test file; also returns the IPAL messages and attacks."""
-    n_rows = len(ids)
-    start, end = splits.bounds(dataset, n_rows).part(part)
-    start, end = max(start, decisions["first"]), min(end, decisions["last"])
-    rows = np.arange(start, end)
-    records = to_records(ids[start:end], decisions["flagged"][start:end], rows)
-    attacks = attacks_from_ids(ids[start:end], rows)
-    return evaluate_records(records, attacks), records, attacks
-
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -70,9 +50,12 @@ def main():
         tag = os.path.basename(os.path.normpath(model_dir))
         out_dir = os.path.join(args.out, tag)
         os.makedirs(out_dir, exist_ok=True)
-        ids = attack_ids(decisions["attack"])  # numbered on the whole file: stable across parts
+        # documented attack numbers (attack_table.py), checked against the labels; the
+        # same ids in every part and in every output of the repository
+        ids = attack_table.row_ids(args.dataset, decisions["attack"])
         for part in args.parts:
-            metrics, records, attacks = evaluate_part(decisions, ids, part, args.dataset)
+            metrics, records, attacks = evaluate_part(decisions["flagged"], ids, args.dataset, part,
+                                                      decisions["first"], decisions["last"])
             write_ipal(os.path.join(out_dir, f"{part}.ipal.gz"), records)
             write_attacks(os.path.join(out_dir, f"{part}.attacks.json"), attacks)
             write_metrics(os.path.join(out_dir, f"{part}.metrics.json"), metrics)

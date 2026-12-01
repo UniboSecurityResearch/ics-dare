@@ -1,4 +1,5 @@
-"""Checks of the Erba-style concealment attacks and their evaluation (purification.erba)
+"""Checks of the concealment attacks (Erba et al.) and of the evaluation of a defense against
+them (purification.concealment_eval)
 on synthetic data with SWaT-like feature names (no SWaT, no trained models).
 
   * attack runs are matched to the attack table and its stages; the controlled
@@ -10,9 +11,9 @@ on synthetic data with SWaT-like feature names (no SWaT, no trained models).
     depend on the rows after t, also against a purifier with look-ahead); against the
     undefended detector it hides the attacks; against a defended detector (DiffPure,
     sensors-only smoothing with the raw observation) it runs end to end;
-  * `erba` writes consistent summaries; the CLI parses the task lines.
+  * `evaluate` writes consistent summaries; the CLI parses the task lines.
 
-    python -m purification.tests.test_erba  (from the repository root)
+    python -m purification.tests.test_concealment_eval  (from the repository root)
 """
 
 import argparse
@@ -26,7 +27,7 @@ import numpy as np
 import tensorflow as tf
 
 import main_purification as MP
-import purification.erba as E
+import purification.concealment_eval as E
 from purification.calibration import Splits
 from purification.denoiser import UNet1D
 from purification.instances import Scorer, make_geometry
@@ -89,8 +90,8 @@ def defense(tmp, name, theta, **kw):
     return path
 
 
-def erba_args(tmp, name, dfn, **kw):
-    argv = ["erba", "--model-dir", "toy", "--defense", dfn, "--out", os.path.join(tmp, name), "--batch", "64"]
+def evaluate_args(tmp, name, dfn, **kw):
+    argv = ["evaluate", "--model-dir", "toy", "--defense", dfn, "--out", os.path.join(tmp, name), "--batch", "64"]
     for k, v in kw.items():
         argv.append("--" + k.replace("_", "-"))
         if isinstance(v, (list, tuple)):
@@ -175,14 +176,21 @@ def test_whitebox_and_eval(tmp, w):
     d_sm = defense(tmp, "smooth_raw_keep", theta, purifier_kind="smooth", level=3, keep_actuators=True,
                    observed="raw", sampler="smooth", steps=0)
     # no attack only
-    assert E.run_erba(erba_args(tmp, "none", d0)) == 0
+    assert E.run_evaluate(evaluate_args(tmp, "none", d0)) == 0
     s, pr = read(os.path.join(tmp, "none"))
     assert list(s["attacks"]) == ["none"] and s["attacks"]["none"]["flagged"] > 0.5 and len(pr) == 2
     # white box against the undefended detector hides the attacks
-    assert E.run_erba(erba_args(tmp, "wb_und", d0, whitebox=["undefended"], controlled="all", wb_iters=60)) == 0
+    assert E.run_evaluate(evaluate_args(tmp, "wb_und", d0, whitebox=["undefended"], controlled="all", wb_iters=60,
+                                        full_final=True)) == 0
     s, pr = read(os.path.join(tmp, "wb_und"))
     tag = "whitebox_undefended_all"
     assert s["attacks"][tag]["flagged"] < 0.5 * s["attacks"]["none"]["flagged"], s["attacks"]
+    # --full-final: IPAL metrics of the whole final split, clean and attacked
+    ipal_clean = s["attacks"]["none"]["ipal_Detected-Scenarios-Percent"]
+    ipal_wb = s["attacks"][tag]["ipal_Detected-Scenarios-Percent"]
+    assert ipal_clean is not None and ipal_wb is not None and ipal_wb <= ipal_clean, (ipal_clean, ipal_wb)
+    assert "ipal_eTaF1" in s["attacks"]["none"] and "ipal_FPA_std" in s["attacks"][tag]
+    print(f"full final split: attacks detected {ipal_clean:.2f} -> {ipal_wb:.2f} (IPAL)")
     with np.load(os.path.join(tmp, "wb_und", tag + "_rows.npz")) as z:
         rows, x_adv = z["rows"], z["x_adv"]
     segs = s["attacks"][tag]["settings"]["segments"]
@@ -193,7 +201,7 @@ def test_whitebox_and_eval(tmp, w):
     print(f"white box vs undefended: block rows flagged {s['attacks']['none']['flagged']:.3f} -> "
           f"{s['attacks'][tag]['flagged']:.3f}; rows, features, range checked")
     # stage-sensors: only the stage's sensors change
-    assert E.run_erba(erba_args(tmp, "wb_sen", d0, whitebox=["undefended"], controlled="stage-sensors", wb_iters=30)) == 0
+    assert E.run_evaluate(evaluate_args(tmp, "wb_sen", d0, whitebox=["undefended"], controlled="stage-sensors", wb_iters=30)) == 0
     with np.load(os.path.join(tmp, "wb_sen", "whitebox_undefended_stage-sensors_rows.npz")) as z:
         rows, x_adv = z["rows"], z["x_adv"]
     diff = np.abs(x_adv - x_test[rows]) > 0
@@ -202,9 +210,9 @@ def test_whitebox_and_eval(tmp, w):
     # with the concealed series and whole attacks in the same run
     conc = [os.path.join(tmp, f"conceal_{a}", "concealed.npz") for a in ("replay", "autoencoder")]
     for name, dfn in (("dp", d_dp), ("sm", d_sm)):
-        a = erba_args(tmp, name, dfn, whitebox=["undefended", "defended"], concealed=conc, controlled="stage-all",
+        a = evaluate_args(tmp, name, dfn, whitebox=["undefended", "defended"], concealed=conc, controlled="stage-all",
                       wb_iters=15, eot=2, eval_draws=2, whole_runs=True)
-        assert E.run_erba(a) == 0
+        assert E.run_evaluate(a) == 0
         s, pr = read(os.path.join(tmp, name))
         assert set(s["attacks"]) == {"none", "replay_stage-all", "autoencoder_stage-all",
                                      "whitebox_undefended_stage-all", "whitebox_defended_stage-all"}
@@ -236,7 +244,7 @@ def test_causality(w, theta):
 
 def test_cli():
     for line in (["conceal", "--attack", "replay", "--out", "x"],
-                 ["erba", "--model-dir", "m", "--defense", "d.json", "--whitebox", "undefended", "defended",
+                 ["evaluate", "--model-dir", "m", "--defense", "d.json", "--whitebox", "undefended", "defended",
                   "--concealed", "a.npz", "b.npz", "--out", "x"],
                  ["calibrate", "--model-dir", "m", "--purifier", "score", "--levels", "0", "20", "--diffusion", "d",
                   "--purifier-opt", "n_langevin=5", "--out", "x"]):
@@ -262,4 +270,4 @@ if __name__ == "__main__":
         test_conceal(tmp, w)
         theta = test_whitebox_and_eval(tmp, w)
     test_causality(w, theta)
-    print("ALL ERBA TESTS PASSED")
+    print("ALL CONCEALMENT-EVALUATION TESTS PASSED")

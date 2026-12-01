@@ -1,0 +1,212 @@
+"""attribution/ on toy Keras detectors (no dataset, no trained model needed)."""
+import csv
+import json
+
+import numpy as np
+import pytest
+
+tf = pytest.importorskip("tensorflow")
+
+import attack_table  # noqa: E402
+from attribution import (DetectorExplainer, aggregate, ensemble, explain_rows, first_detection,  # noqa: E402
+                         l1_linear_fit, normalise, rank_of, sample_rows, timing_ranks)
+
+H, D = 5, 4
+
+
+def mean_forecaster():
+    """A sequence detector predicting each feature as its mean over the window: the error
+    of feature j depends only on feature j."""
+    inp = tf.keras.Input((H, D))
+    return tf.keras.Model(inp, tf.keras.layers.GlobalAveragePooling1D()(inp))
+
+
+def nonlinear_forecaster(seed=0):
+    tf.keras.utils.set_random_seed(seed)
+    inp = tf.keras.Input((H, D))
+    z = tf.keras.layers.Conv1D(6, 3, activation="tanh")(inp)
+    z = tf.keras.layers.Flatten()(z)
+    return tf.keras.Model(inp, tf.keras.layers.Dense(D)(z))
+
+
+def point_model(seed=0):
+    tf.keras.utils.set_random_seed(seed)
+    inp = tf.keras.Input((D,))
+    return tf.keras.Model(inp, tf.keras.layers.Dense(D, activation="tanh")(inp))
+
+
+def series(n=60, seed=0):
+    rng = np.random.default_rng(seed)
+    return (1.0 + 0.01 * rng.standard_normal((n, D))).astype(np.float32)
+
+
+@pytest.mark.parametrize("kind", ["CNN", "AE", "LIN"])
+def test_gradients_match_finite_differences(kind):
+    model = point_model() if kind in ("AE", "LIN") else nonlinear_forecaster()
+    ex = DetectorExplainer(model, kind, None if kind == "AE" else (1 if kind == "LIN" else H))
+    x = series() + np.random.default_rng(1).standard_normal((60, D)).astype(np.float32) * 0.3
+    rows = np.array([10, 20, 30])
+    inp = ex.inputs(x, rows).astype(np.float64)
+    obs = x[rows]
+    g = ex.gradients(inp, obs)
+    assert g.shape == inp.shape == (3, ex.length, D)
+    eps = 1e-3
+    for i in range(3):
+        for t in range(ex.length):
+            for j in range(D):
+                up, dn = inp[i:i + 1].copy(), inp[i:i + 1].copy()
+                up[0, t, j] += eps
+                dn[0, t, j] -= eps
+                fd = (ex.score(up, obs[i:i + 1]) - ex.score(dn, obs[i:i + 1]))[0] / (2 * eps)
+                assert g[i, t, j] == pytest.approx(fd, rel=2e-2, abs=2e-4)
+
+
+def test_input_geometry():
+    x = np.arange(20 * D, dtype=np.float32).reshape(20, D)
+    assert np.array_equal(DetectorExplainer(mean_forecaster(), "CNN", H).inputs(x, [7])[0], x[2:7])
+    assert np.array_equal(DetectorExplainer(point_model(), "LIN", 1).inputs(x, [7])[0], x[6:7])
+    assert np.array_equal(DetectorExplainer(point_model(), "AE", None).inputs(x, [7])[0], x[7:8])
+    with pytest.raises(ValueError):
+        DetectorExplainer(mean_forecaster(), "CNN", H).inputs(x, [3])
+
+
+def test_integrated_gradients_completeness():
+    """Sum of IG attributions = score(x) - score(baseline) (the observed row fixed)."""
+    ex = DetectorExplainer(nonlinear_forecaster(), "CNN", H)
+    x = series() + np.random.default_rng(2).standard_normal((60, D)).astype(np.float32) * 0.5
+    inp = ex.inputs(x, [30])
+    obs = x[[30]]
+    base = np.zeros((H, D), np.float32)
+    attr = ex.integrated_gradients(inp, obs, steps=2000, baseline=base)
+    expected = ex.score(inp, obs)[0] - ex.score(base[None], obs)[0]
+    assert attr.sum() == pytest.approx(expected, rel=1e-2)
+
+
+def test_expected_gradients_completeness_in_expectation():
+    ex = DetectorExplainer(nonlinear_forecaster(), "CNN", H, seed=3)
+    x = series() + np.random.default_rng(4).standard_normal((60, D)).astype(np.float32) * 0.5
+    inp, obs = ex.inputs(x, [30]), x[[30]]
+    base = np.zeros((H, D), np.float32)
+    ex.background = base[None]  # one baseline: EG is IG with a random interpolation point
+    attr = ex.expected_gradients(inp, obs, samples=8000)
+    expected = ex.score(inp, obs)[0] - ex.score(base[None], obs)[0]
+    assert attr.sum() == pytest.approx(expected, rel=5e-2)
+
+
+def test_saliency_is_gradient_times_input():
+    ex = DetectorExplainer(nonlinear_forecaster(), "CNN", H)
+    x = series()
+    inp, obs = ex.inputs(x, [20, 21]), x[[20, 21]]
+    assert np.allclose(ex.saliency(inp, obs), ex.gradients(inp, obs) * inp)
+
+
+def attacked_series():
+    """Feature 2 jumps to 4 two rows before the explained row 30 and stays there."""
+    x = series()
+    x[28:, 2] = 4.0
+    return x
+
+
+@pytest.mark.parametrize("method", ["MSE", "SM", "SG", "IG", "EG"])
+def test_methods_find_the_manipulated_feature(method):
+    ex = DetectorExplainer(mean_forecaster(), "CNN", H, seed=0)
+    benign = ex.inputs(series(seed=5), np.arange(H, 60))
+    ex.baseline, ex.background = benign.mean(axis=0), benign
+    attr = explain_rows(ex, attacked_series(), [30], [method])[method]
+    assert rank_of(aggregate(attr)[0], 2) == 1
+
+
+def test_lemna_shapes_and_top_feature_task():
+    ex = DetectorExplainer(mean_forecaster(), "CNN", H, seed=0)
+    attr = explain_rows(ex, attacked_series(), [30, 31], ["LEMNA"])["LEMNA"]
+    assert attr.shape == (2, H, D) and np.all(np.isfinite(attr))
+
+
+def test_l1_fit_satisfies_the_optimality_conditions():
+    rng = np.random.default_rng(0)
+    x = rng.standard_normal((80, 12))
+    y = 3 * x[:, 2] - 2 * x[:, 7] + 0.5 + 0.1 * rng.standard_normal(80)
+    lam = 2.0
+    w = l1_linear_fit(x, y, lam)
+    design = np.hstack([x, np.ones((80, 1))])
+    grad = design.T @ (design @ w - y)
+    for j in range(len(w)):
+        if abs(w[j]) > 1e-8:
+            assert grad[j] == pytest.approx(-lam * np.sign(w[j]), abs=1e-2)
+        else:
+            assert abs(grad[j]) <= lam + 1e-2
+    assert np.argsort(-np.abs(w[:-1]))[:2].tolist() == [2, 7]
+
+
+def test_ranks():
+    assert rank_of(np.array([0.1, 0.5, 0.2]), 1) == 1
+    assert rank_of(np.array([0.1, 0.5, 0.2]), 0) == 3
+    assert rank_of(np.zeros(4), 0) == 4  # ties count against the feature
+    s = np.array([[1.0, 2.0, 0.0], [3.0, 1.0, 0.0], [0.0, 0.0, 0.0]])
+    r = timing_ranks(s, 0)
+    assert r == dict(rank_first=2, rank_mean=pytest.approx((2 + 1 + 3) / 3), rank_best=1, rank_tavg=1)
+    assert np.allclose(normalise(s).sum(axis=1), [1, 1, 0])
+    assert np.allclose(ensemble([s, 2 * s]), 2 * normalise(s))
+
+
+def test_rows_and_detection():
+    assert sample_rows(100, 120, 0, 150).tolist() == list(range(100, 120))  # clipped at the attack end
+    assert sample_rows(100, 400, 0, 5, from_row=150).tolist() == list(range(150, 155))
+    assert sample_rows(2, 30, 10, 3).tolist() == [10, 11, 12]  # not before the first scored row
+    flags = np.zeros(50, bool)
+    flags[[5, 23, 24]] = True
+    assert first_detection(flags, 20, 30) == 23 and first_detection(flags, 30, 50) is None
+
+
+def test_main_attribution_end_to_end(tmp_path, monkeypatch):
+    import main_attribution
+    import purification.common as common
+
+    cols = ["FIT101", "LIT101", "MV101", "P101"]
+    x_train = series(300, seed=7).astype(np.float64)
+    x_test = series(400, seed=8).astype(np.float64)
+    x_test[100:140, 2] = 4.0  # attack 1 on MV101
+    x_test[250:280, 0] = 3.0  # attack 3 on FIT101, not detected (theta below)
+    y = np.zeros(400)
+    y[100:140] = 1
+    y[250:280] = 1
+    table = [attack_table.Attack(id=1, doc=(1,), start=100, end=140, targets=("MV101",),
+                                 manipulations=({"feature": "MV101", "pattern": "cons", "magnitude": 3.0},)),
+             attack_table.Attack(id=3, doc=(3,), start=250, end=280, targets=("FIT101",),
+                                 manipulations=({"feature": "FIT101", "pattern": "cons", "magnitude": 2.0},))]
+    model = mean_forecaster()
+    monkeypatch.setattr(common, "load_detector",
+                        lambda d: (model, "CNN", H, {"best_theta": 1.5, "best_window": 1}, "CNN-TOY"))
+    monkeypatch.setattr(common, "load_data", lambda ds: (x_train, x_test, y, cols))
+    monkeypatch.setattr(common, "git_state", lambda: {})
+    monkeypatch.setattr(attack_table, "has_table", lambda ds: True)
+    monkeypatch.setattr(attack_table, "table", lambda ds: table)
+    monkeypatch.setattr(attack_table, "check", lambda ds, mask: [])
+
+    out = tmp_path / "attr"
+    assert main_attribution.main(["--model-dir", "models/toy", "--methods", "MSE", "SM", "IG", "LEMNA",
+                                  "--samples", "10", "--out", str(out), "--batch", "64"]) == 0
+    ranks = list(csv.DictReader(open(out / "ranks.csv")))
+    ideal = {(r["attack"], r["method"]): r for r in ranks if r["timing"] == "ideal"}
+    assert ideal[("1", "MSE")]["rank_first"] == "1" and ideal[("1", "SM")]["rank_first"] == "1"
+    assert ideal[("3", "MSE")]["rank_first"] == "1" and ideal[("1", "MSE")]["feature_type"] == "actuator"
+    assert {r["method"] for r in ranks} == {"MSE", "SM", "IG", "LEMNA", "ensemble"}
+    real = [r for r in ranks if r["timing"] == "real"]
+    # attack 1 detected at its first row (error 2.25 > theta); attack 3 (error 1.0) missed
+    assert {r["attack"] for r in real} == {"1"} and real[0]["delay"] == "0"
+    config = json.load(open(out / "config.json"))
+    assert config["missed"] == {"ideal": [], "real": [3]}
+    with np.load(out / "scores_ideal.npz") as z:
+        assert z["MSE/1"].shape == (10, 4) and z["rows/1"].tolist() == list(range(100, 110))
+    summary = list(csv.DictReader(open(out / "summary.csv")))
+    assert {(r["timing"], r["method"]) for r in summary} >= {("ideal", "MSE"), ("real", "SM")}
+
+    # the same attack under a (fake) adversarial change: rows written back into the series
+    np.savez(tmp_path / "changed_rows.npz", row_indices=np.arange(100, 140),
+             adversarial_scaled=np.ones((40, 4)), sensor_cols=np.array(cols))
+    out2 = tmp_path / "attr2"
+    assert main_attribution.main(["--model-dir", "models/toy", "--methods", "MSE", "--ensemble",
+                                  "--samples", "5", "--out", str(out2),
+                                  "--series", str(tmp_path / "changed_rows.npz")]) == 0
+    config = json.load(open(out2 / "config.json"))
+    assert 1 in config["missed"]["real"]  # the attack is no longer detected

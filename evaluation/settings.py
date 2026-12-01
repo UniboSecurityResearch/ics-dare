@@ -1,4 +1,4 @@
-# Ported from ipal_evaluate v1.3.2 (https://github.com/fkie-cad/ipal_evaluate, commit
+# Ported from ipal_evaluate v1.3.2 (https://github.com/ipal-ids/ipal_evaluate, commit
 # fd247ac, MIT licence: evaluation/LICENSE-ipal_evaluate), evaluate/settings.py. Changes:
 # the ipal-tune settings are dropped and the version names this port.
 """Settings of the evaluation: the metric parameters are those of ipal-evaluate."""

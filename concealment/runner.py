@@ -9,6 +9,10 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
+import attack_table
+from adversarial.targets import infer_attack_labels
+from evaluation import write_metrics
+
 from .autoencoder_attack import AutoencoderConfig, BlackBoxAutoencoderAttack
 from .base import AttackResult, ConcealmentAttack
 from .config import load_config
@@ -21,7 +25,7 @@ from .data import (
 )
 from .detector_eval import DetectorEvaluator
 from .masks import full_mask, mask_from_indices, resolve_controlled_indices
-from .metrics import compute_metrics, to_table
+from .metrics import IpalSetup, compute_metrics, to_table
 from .postprocess import DomainConstraints
 from .replay import ReplayAttack
 
@@ -95,7 +99,8 @@ def _postprocess(result: AttackResult, dc: Optional[DomainConstraints]) -> Attac
     )
 
 
-def _save(output_dir: Path, name: str, result: AttackResult, targets: np.ndarray, row: Dict[str, Any]) -> None:
+def _save(output_dir: Path, name: str, result: AttackResult, targets: np.ndarray, row: Dict[str, Any],
+          ipal: Optional[Dict[str, Any]] = None) -> None:
     run_dir = output_dir / name
     run_dir.mkdir(parents=True, exist_ok=True)
     np.save(run_dir / "target_indices.npy", targets)
@@ -105,6 +110,8 @@ def _save(output_dir: Path, name: str, result: AttackResult, targets: np.ndarray
     np.save(run_dir / "feature_mask.npy", result.feature_mask)
     with (run_dir / "result.json").open("w", encoding="utf-8") as fh:
         json.dump({"metadata": result.metadata, "metrics": row}, fh, indent=2, default=str)
+    if ipal:
+        write_metrics(run_dir / "ipal_metrics.json", ipal)
 
 
 def _identity_result(x_anom: np.ndarray, n_features: int) -> AttackResult:
@@ -146,6 +153,12 @@ class _Context:
             args.dataset, self.detector_train, args.instance_threshold,
             args.instance_threshold_percentile)
         self.window = int(args.detection_window)
+        # the clean series is the same for every configuration: its decisions once
+        self.clean_full = self.evaluator.detect_series(self.x_test, self.theta, self.window)
+        # IPAL metrics of the final part (evaluation/), with the documented attack ids
+        attack_mask = infer_attack_labels(args.dataset, self.labels)
+        self.ipal = IpalSetup(args.dataset, attack_table.row_ids(args.dataset, attack_mask, strict=False))
+        self._ipal_out: Dict[str, Any] = {}
         self.dc = None
         if args.postprocess:
             self.dc = DomainConstraints.from_training(
@@ -159,7 +172,8 @@ class _Context:
             x_test=self.x_test, target_indices=self.targets, evaluator=self.evaluator,
             theta=self.theta, window=self.window,
             extra={"theta_source": self.theta_source, "percentile": self.percentile,
-                   "attacker_train_samples": self.attacker_train_samples})
+                   "attacker_train_samples": self.attacker_train_samples},
+            clean_full=self.clean_full, ipal=self.ipal, ipal_out=self._ipal_out)
 
     def evaluate(self, name, attack_kind, constraint, result, save=True,
                  postprocess=True) -> Dict[str, Any]:
@@ -171,9 +185,10 @@ class _Context:
         # across configs, e.g. the full-input AE, keeps its own construction constraint).
         result.metadata["config_name"] = name
         result.metadata["config_constraint"] = constraint
+        self._ipal_out = {}
         row = self.metrics_row(name, attack_kind, constraint, result)
         if save:
-            _save(self.output_dir, name, result, self.targets, row)
+            _save(self.output_dir, name, result, self.targets, row, self._ipal_out)
         print(f"[{name}] ASR={row['attack_success_rate']} recall {row['recall_before']:.3f}"
               f"->{row['recall_after']:.3f} valid={row['valid']} |C|={row['n_controlled']}")
         return row

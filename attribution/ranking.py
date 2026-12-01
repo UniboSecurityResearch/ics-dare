@@ -1,0 +1,70 @@
+# Adapted from ics-anomaly-attribution (https://github.com/pwwl/ics-anomaly-attribution,
+# commit 91e6947), Copyright 2023 Lujo Bauer, Clement Fung, Apache License 2.0:
+# main_feature_properties.py and utils/tep_utils.py (scores_to_rank). Differences:
+# attribution/README.md.
+"""How well an attribution points at the manipulated feature.
+
+For one attack and one manipulated feature f, an attribution method gives a score per
+feature at each of N consecutive scored rows (from the attack start: "ideal" timing,
+or from the detector's first alarm in the attack: "real" timing). The rank of f is 1
+when f has the largest score. Per (attack, feature, method), as in Fung et al.:
+
+  rank_first  the rank at the first row (the moment of detection, for "real")
+  rank_mean   the mean rank over the N rows
+  rank_best   the best rank over the N rows
+  rank_tavg   the rank of the time average of the scores, each row's scores first
+              normalised to sum 1
+"""
+from __future__ import annotations
+
+from typing import Dict, Optional, Sequence
+
+import numpy as np
+
+
+def rank_of(scores: np.ndarray, index: int) -> int:
+    """Rank of feature ``index`` (1 = largest score). Ties count against it: a method
+    that gives several features the same score does not get the best of their ranks
+    (an all-zero attribution ranks every feature last)."""
+    s = np.asarray(scores, dtype=np.float64)
+    v = s[index]
+    return int(np.sum(s > v) + np.sum(s == v))
+
+
+def normalise(scores: np.ndarray) -> np.ndarray:
+    """Each row divided by its sum (rows summing to 0 stay 0)."""
+    s = np.asarray(scores, dtype=np.float64)
+    total = s.sum(axis=-1, keepdims=True)
+    return np.divide(s, total, out=np.zeros_like(s), where=total > 0)
+
+
+def timing_ranks(scores: np.ndarray, index: int) -> Dict[str, float]:
+    """rank_first, rank_mean, rank_best, rank_tavg of feature ``index`` from per-row
+    scores (N, d)."""
+    s = np.asarray(scores, dtype=np.float64)
+    if s.ndim != 2 or len(s) == 0:
+        raise ValueError("scores must be (N >= 1, d)")
+    ranks = np.array([rank_of(row, index) for row in s])
+    return dict(rank_first=int(ranks[0]), rank_mean=float(ranks.mean()), rank_best=int(ranks.min()),
+                rank_tavg=rank_of(normalise(s).sum(axis=0), index))
+
+
+def ensemble(per_method: Sequence[np.ndarray]) -> np.ndarray:
+    """Sum of the row-normalised scores of several methods (Fung et al.'s "slice"
+    average of MSE, SM and LEMNA)."""
+    return np.sum([normalise(s) for s in per_method], axis=0)
+
+
+def sample_rows(start: int, end: int, first_valid: int, count: int, from_row: Optional[int] = None) -> np.ndarray:
+    """The scored rows explained for one attack [start, end): ``count`` consecutive rows
+    from ``from_row`` (default: the attack start), never before the first row the
+    detector can score nor after the attack (Fung et al. went on past the end of attacks
+    shorter than the number of samples)."""
+    s = max(start if from_row is None else int(from_row), int(first_valid))
+    return np.arange(s, min(s + int(count), int(end)), dtype=np.int64)
+
+
+def first_detection(flagged: np.ndarray, start: int, end: int) -> Optional[int]:
+    """First flagged row of an attack [start, end), None if the attack is missed."""
+    hits = np.flatnonzero(np.asarray(flagged[start:end], dtype=bool))
+    return int(start + hits[0]) if hits.size else None

@@ -384,14 +384,14 @@ def series_instance_scores(
     return instance_detection_scores(errors, ctx.instance_score_kind)
 
 
-def windowed_target_detection(
+def full_series_detection(
     ctx: AttackContext, x_series: np.ndarray
-) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
-    """Run the scalar theta+window detector over the ENTIRE valid series, then restrict
-    to the selected targets. Returns (point_flags, window_flags) aligned to
-    ctx.target_indices, or (None, None) if no theta is available."""
+) -> Optional[Tuple[int, np.ndarray, np.ndarray]]:
+    """The scalar theta+window detector on the ENTIRE valid series: (first, point_full,
+    window_full), with row ``first + k`` of the test file at position k. None if no theta
+    is available."""
     if ctx.instance_threshold is None:
-        return None, None
+        return None
     first, last = valid_target_bounds(
         ctx.args.model_type, len(x_series), ctx.args.history, ctx.args.target_offset
     )
@@ -402,6 +402,21 @@ def windowed_target_detection(
         inst, ctx.instance_threshold, ctx.detection_window, ctx.args.model_type,
         getattr(ctx.args, "gru_window_rule", "same"),
     )
+    return int(first), point_full, window_full
+
+
+def windowed_target_detection(
+    ctx: AttackContext, x_series: np.ndarray, full=None
+) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
+    """Run the scalar theta+window detector over the ENTIRE valid series, then restrict
+    to the selected targets. Returns (point_flags, window_flags) aligned to
+    ctx.target_indices, or (None, None) if no theta is available. ``full`` is a result of
+    full_series_detection on the same series, to avoid computing it twice."""
+    if full is None:
+        full = full_series_detection(ctx, x_series)
+    if full is None:
+        return None, None
+    first, point_full, window_full = full
     positions = ctx.target_indices.astype(np.int64) - first
     return point_full[positions], window_full[positions]
 

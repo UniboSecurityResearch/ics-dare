@@ -4,6 +4,22 @@ Each of the provided datasets lives in its own directory here.
 For most of the datasets, the files are too large and cannot be version controlled with git.  
 Enter any of the directories provided for a description on how to obtain and process the data.   
 
+### Attack tables
+
+`SWAT/attacks.json` and `WADI/attacks.json` describe every labelled attack of the
+processed test file (read them with `attack_table.py` in the repository root):
+
+| Key | Content | Source |
+|---|---|---|
+| `id`, `doc` | documented attack number(s); a labelled run can join two documented attacks (SWaT 10+11, WADI 3+4) | iTrust documentation |
+| `start`, `end` | rows of the test file, end exclusive: exactly the labels written by `process_SWaT.py` / `process_WADI.py` (corrected times: `../swat-corrections.md`, `../wadi-corrections.md`) | this repository |
+| `description`, `attack_points`, `ipal` | description, manipulated components and IPAL's own interval | [ipal_datasets](https://github.com/ipal-ids/ipal_datasets) (commit `2fae854`, MIT) |
+| `targets`, `manipulations` | attacked features and, per manipulated feature, pattern (`cons` constant, `line` ramp) and magnitude in standard deviations: the ground truth of `attribution/` | [ics-anomaly-attribution](https://github.com/pwwl/ics-anomaly-attribution) (commit `91e6947`, Apache-2.0), `utils/attack_utils.py` |
+
+They hold no reading of the plant. IPAL's WADI attack 9 is a day early (the documented
+date 10/10/17 is a typo for 10/11/17, see `../wadi-corrections.md`); the rows here are the
+corrected ones.
+
 ### BATADAL
 
 For the BATADAL dataset, the smallest dataset and the one used in the demo, we have provided a tar file at `BATADAL.tar.gz`.

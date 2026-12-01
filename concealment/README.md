@@ -124,10 +124,14 @@ For each configuration `comparison.csv` reports: `attack_success_rate`
 (`ASR = |{t: D(x_anom)=1 ∧ D(x_adv)=0}| / |{t: D(x_anom)=1}|`), `recall_before/after`,
 `detected_before`, `evaded`, `constraint_violation` + `valid`, `n_controlled`,
 `changed_features`, `l0/l1/l2/linf`, `attacker_train_time_s`, `gen_time_per_sample_ms`.
+The IPAL metrics (`evaluation/README.md`) of the final part of the test file, clean and
+concealed series, are in `<config>/ipal_metrics.json`, and the headline ones in the
+columns `ipal_before_*` / `ipal_after_*` (attacks detected, time to detection, separate
+false alarms, eTaF1, affiliation F1).
 
 Detection uses the paper's scalar θ+window detector (θ from `--instance-threshold` or
 reproduced from the validation split with `--instance-threshold-percentile`; window per
-model's `cached_detect`) — reused from `adversarial/`.
+model's decision rule, `detector.detector.detection_rule`) — reused from `adversarial/`.
 
 ## Amount of attacker-observed benign data
 

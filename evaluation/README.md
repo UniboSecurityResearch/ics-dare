@@ -1,6 +1,6 @@
 # IPAL-style evaluation
 
-The metrics of [ipal_evaluate](https://github.com/fkie-cad/ipal_evaluate) v1.3.2 (commit
+The metrics of [ipal_evaluate](https://github.com/ipal-ids/ipal_evaluate) v1.3.2 (commit
 `fd247ac`, MIT licence, `LICENSE-ipal_evaluate`), the evaluation tool of the IPAL framework
 for industrial intrusion detection (Wolsing et al., RAID 2022), ported into this
 repository. It answers the questions that the row-by-row F1 of `main_train.py` does not:
@@ -13,7 +13,7 @@ how many attacks are detected at all, how late, with how many separate false ala
 | `metrics/` | the metrics of ipal_evaluate, one module per family (code unchanged except imports, see below) |
 | `core.py` | the evaluation loop and the dataset checks of `ipal-evaluate` |
 | `cli.py`, `__main__.py` | `python3 -m evaluation`: the `ipal-evaluate` command, same options and output |
-| `adapters.py` | from this repository's arrays (one label and one decision per row) to IPAL messages and attack files, and to metrics |
+| `adapters.py` | from this repository's arrays (one label and one decision per row) to IPAL messages and attack files, and to metrics; `evaluate_part` (one part of a test file) and `SUMMARY` (the columns of every table) |
 | `settings.py` | the metric parameters of ipal-evaluate (F-score betas, eTaPR, BATADAL, NAB) |
 | `third_party/` | eTaPR 22.6.1 (Hwang et al.) and affiliation-metrics-py (Huet et al.), both MIT, used by two metrics |
 
@@ -42,6 +42,17 @@ metrics = evaluate_arrays(attack_mask, flagged)   # attack_mask, flagged: bool a
 metrics["Detected-Scenarios-Percent"], metrics["eTaF1"]
 ```
 
+On one part of a test file, with the decision of every row and the documented attack
+numbers (what the rest of the repository calls):
+
+```python
+import attack_table
+from evaluation import evaluate_part, summary
+ids = attack_table.row_ids("SWAT-CLEAN", attack_mask)              # checked against the labels
+metrics, records, attacks = evaluate_part(flagged, ids, "SWAT-CLEAN", "final", first, last)
+summary(metrics)                                                     # the SUMMARY columns
+```
+
 On trained detectors, clean data (one IPAL file, attack file and metrics file per model and
 part, plus summary tables):
 
@@ -58,10 +69,27 @@ python3 -m evaluation outputs/evaluation/swatchrono_ae_s7/final.ipal.gz \
 ```
 
 Conventions of the files written here (`adapters.py`): `timestamp` is the row of the test
-file; attacks are numbered 1, 2, … over the whole test file, so an attack has the same id
-in the tuning and in the final part; `malicious` is the attack id or `false`; attack ends
+file; attack ids are the documented attack numbers of `attack_table.py` (SWaT, WADI: the
+same ids as IPAL's own attack files), or 1, 2, … over the whole test file for a dataset
+without a table (BATADAL), so an attack has the same id in the tuning and in the final
+part; `malicious` is the attack id or `false`; attack ends
 are inclusive, as in IPAL. The files hold only `id`, `timestamp`, `malicious` and `ids`,
 never a reading of the plant, so they can be shared without the dataset's restrictions.
+
+## Where the repository uses it
+
+| Stage | Command | Output |
+|---|---|---|
+| detectors, clean data | `python3 -m tools.evaluate_detectors` | `outputs/evaluation/<model>/<part>.{ipal.gz,attacks.json,metrics.json}`, `summary_<part>.csv` |
+| gradient attacks | `main_adversarial.py` | `<run>/<attack>/<goal>/ipal_metrics.json` (final part, clean and attacked series); `ipal_before_*`, `ipal_after_*` in `summary.csv` |
+| concealment attacks | `main_concealment.py` | `<config>/ipal_metrics.json`; `ipal_before_*`, `ipal_after_*` in `comparison.csv` |
+| purification, clean data | `main_purification.py calibrate` | `final_draws_ipal` in each calibration record; `final_scenarios`, `final_ttd`, `final_fpa`, `final_etaf1` in `summary.csv` |
+| purification, concealment attacks | `main_purification.py evaluate --full-final` | `ipal_*` (mean and std over the draws) per attack in `summary.json`; columns of `table_concealment.csv` |
+
+The headline columns (`ipal_before_*`, `ipal_after_*`) are F1, Detected-Scenarios-Percent,
+Average-Time-to-Detection, FPA, eTaF1 and Affiliation-F1; the JSON files hold every
+metric. Unlike the F1 of `main_train.py`, the IPAL metrics keep the first `w - 1` rows
+of the part (the detector's decision exists there too).
 
 ## Differences from ipal_evaluate
 

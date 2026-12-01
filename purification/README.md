@@ -44,6 +44,11 @@ Because purification changes the error distribution, the defended detector gets 
 own threshold `theta` and window `w`, chosen by **exactly** `main_train.py`'s
 procedure (validation part of the training file, grid search on the tuning part of
 the test file with the same metric and FPR cap), and is reported on the final part.
+Every draw on the final part is also scored with the IPAL metrics (`evaluation/`):
+`final_draws_ipal` in the calibration record, and the share of attacks detected, the
+time to detection, the separate false alarms and eTaF1 in `summary.csv`
+(`final_scenarios`, `final_ttd`, `final_fpa`, `final_etaf1`): a defense that keeps the
+row-level F1 but misses whole attacks shows up there.
 
 ## How it is attacked (Lee & Kim's recommendation)
 
@@ -90,7 +95,7 @@ the test file with the same metric and FPR cap), and is reported on the final pa
 | `per_attack.py` | detection of whole attacks without an attacker (`per-attack`) |
 | `purifiers.py` | the other purification methods (smooth, quantize, score, bounded, magnet, defensegan, stageimpute) |
 | `window_models.py` | window autoencoder / VAE for MagNet and Defense-GAN (plain TF, weights in `.npz`) |
-| `erba.py` | Erba-style attacks (black-box concealment, white-box DIMVA 2023) and their evaluation (`conceal`, `erba`) |
+| `concealment_eval.py` | the concealment attacks of Erba et al. (black-box replay and autoencoder; white-box, DIMVA 2023) against a defense, and its evaluation (`conceal`, `evaluate`) |
 | `../main_train_purifier.py` | training of the MagNet / Defense-GAN window models |
 | `../slurm/purification.sbatch` | generic cluster worker (one task line per array element) |
 | `../slurm/purification_phase*.sh`, `../slurm/purification_followup.sh` | launchers of each phase (`--plan`, queue, `--report`) |
@@ -114,9 +119,9 @@ the test file with the same metric and FPR cap), and is reported on the final pa
 * `python -m purification.tests.test_purifiers`: every purifier (identity at level 0,
   kept channels, seeds, gradients against finite differences, BPDA) and a short training
   of the MagNet / Defense-GAN models;
-* `python -m purification.tests.test_erba`: the Erba-style attacks (only attack rows,
+* `python -m purification.tests.test_concealment_eval`: the concealment attacks (only attack rows,
   only controlled features, valid states, normal range, causality of the white box) and
-  the `erba` evaluation end to end;
+  the `evaluate` command end to end;
 * `calibrate` exits with code 3 if `t* = 0` does not reproduce the stored theta,
   window and F1;
 * `attack` checks that the fast (neighbourhood-only) detection equals the full
@@ -213,7 +218,7 @@ All launchers are in `slurm/` and are run from the login node, e.g.
      `--capture`, `--guard`), and an autoencoder trained on benign data that maps anomalous
      readings to normal-looking ones (the `concealment/` suite), stage-all and
      stage-sensors;
-   * white box (`main_purification.py erba --whitebox`): Erba & Tippenhauer, DIMVA 2023,
+   * white box (`main_purification.py evaluate --whitebox`): Erba & Tippenhauer, DIMVA 2023,
      reading by reading, continuous readings of the current row only, against the
      undefended detector (the attacker does not know the purifier) and the defended one
      (it does, EOT over the purifier's randomness).
@@ -226,7 +231,9 @@ All launchers are in `slurm/` and are run from the login node, e.g.
    **leave-one-stage-out imputation** (`stageimpute`, variants A and A + B only; see
    below). Seed 7, all six
    architectures; block rows flagged and attacks detected without attack and after each
-   attack (`table_erba.csv` of the report).
+   attack (`table_concealment.csv` of the report). `evaluate --full-final` also decides
+   on every row of the final part (as costly as one calibration per series and draw) and
+   adds the IPAL metrics of each series (`ipal_*` in `summary.json` and in the report).
 
 ### Leave-one-stage-out imputation (`--purifier stageimpute`)
 

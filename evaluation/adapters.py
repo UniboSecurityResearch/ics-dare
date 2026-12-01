@@ -92,6 +92,46 @@ def evaluate_arrays(attack_mask_or_ids: np.ndarray, predicted: np.ndarray,
     return evaluate_records(records, attacks)
 
 
+# The scalar metrics most used in ICS papers: the columns of every summary table of the
+# repository (tools/evaluate_detectors.py, adversarial, concealment, purification).
+SUMMARY = ["F1", "Precision", "Recall", "Fallout", "MCC",
+           "Detected-Scenarios-Percent", "Average-Time-to-Detection", "Detection-Delay",
+           "TPA", "FPA", "Penalty-Score",
+           "eTaP", "eTaR", "eTaF1",
+           "Affiliation-Precision", "Affiliation-Recall", "Affiliation-F1",
+           "NAB-score-default", "BATADAL"]
+
+
+def evaluate_part(flagged: np.ndarray, ids: np.ndarray, dataset: str, part: str = "final",
+                  first: int = 0, last: Optional[int] = None):
+    """Every metric of ipal-evaluate on one part of a test file (``splits.py``).
+
+    ``flagged`` is the detector's decision on every row of the test file, ``ids`` the
+    attack id of every row (``attack_table.row_ids``: documented numbers, stable across
+    parts). Rows before ``first`` and from ``last`` on are not scored by the detector
+    (sequence models need a history) and are left out. Returns the metrics, the IPAL
+    messages and the attack list, so that callers can also write the files."""
+    import splits  # repository root; imported here so that ``python3 -m evaluation`` needs nothing else
+
+    ids = np.asarray(ids)
+    flagged = np.asarray(flagged)
+    if len(ids) != len(flagged):
+        raise ValueError(f"{len(ids)} labels but {len(flagged)} decisions")
+    start, end = splits.bounds(dataset, len(ids)).part(part)
+    start, end = max(start, int(first)), min(end, len(ids) if last is None else int(last))
+    if end <= start:
+        raise ValueError(f"no scored row in the {part} part")
+    rows = np.arange(start, end)
+    records = to_records(ids[start:end], flagged[start:end], rows)
+    attacks = attacks_from_ids(ids[start:end], rows)
+    return evaluate_records(records, attacks), records, attacks
+
+
+def summary(metrics: Dict[str, Any], keys: Sequence[str] = SUMMARY, prefix: str = "") -> Dict[str, Any]:
+    """The SUMMARY metrics of an ``evaluate_*`` result, as a flat dict (``prefix`` + key)."""
+    return {prefix + k: metrics.get(k) for k in keys}
+
+
 def write_ipal(path: str, records: Sequence[Dict[str, Any]]) -> None:
     """One JSON message per line; gzip if the name ends in .gz (ipal-evaluate reads both)."""
     opener = gzip.open if str(path).endswith(".gz") else open

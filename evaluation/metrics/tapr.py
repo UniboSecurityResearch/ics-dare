@@ -1,4 +1,4 @@
-# Ported from ipal_evaluate v1.3.2 (https://github.com/fkie-cad/ipal_evaluate, commit
+# Ported from ipal_evaluate v1.3.2 (https://github.com/ipal-ids/ipal_evaluate, commit
 # fd247ac, MIT licence: evaluation/LICENSE-ipal_evaluate). Changes: imports only; eTaPR is the copy in evaluation/third_party.
 
 import os

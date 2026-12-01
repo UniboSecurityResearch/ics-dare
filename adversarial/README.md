@@ -159,6 +159,14 @@ Under `--output-dir/`:
   `detected_before/after_window`, `eligible`, `attack_success`);
 - `<attack>/<goal>/{delta_scaled,x_test_adversarial_scaled}.npy`,
   `feature_errors_before/after.npy`, `attack_config.json`.
+- `<attack>/<goal>/ipal_metrics.json` — every IPAL metric (`evaluation/README.md`) of the
+  final part of the test file, clean (`before`) and attacked (`after`) series: attacks
+  detected, time to detection, separate false alarms, eTaPR, affiliation, ...; the
+  headline ones are also columns of `summary.csv` (`ipal_before_F1`,
+  `ipal_after_Detected-Scenarios-Percent`, ...). Attack numbers are the documented
+  ones (`attack_table.py`).
+- `--save-series changed` also writes `changed_rows.npz`, which
+  `main_attribution.py --series` explains (attribution under attack).
 
 ## Extending: add an attack
 

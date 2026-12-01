@@ -38,7 +38,7 @@ Attacks:
                current one; the attacker does not know them and assumes the current
                reading persists.
 
-Evaluation (`erba`): the defended detector (purifier + recalibrated theta and window,
+Evaluation (`evaluate`): the defended detector (purifier + recalibrated theta and window,
 variant A / B as recorded in the defense file) on the final split, on one central
 block of --block-length rows of every attack (as phase 2) and optionally on the whole
 attacks, without attack and after it, over fresh purification draws.
@@ -56,29 +56,20 @@ from typing import List, Optional
 import numpy as np
 import tensorflow as tf
 
+import attack_table
 from adversarial.detector import repo_cached_detect
-from adversarial.targets import actuator_indices
+from adversarial.targets import actuator_indices, infer_attack_labels
+from evaluation import evaluate_part, summary as ipal_summary
 from .attack import DefendedDetector, central_blocks, raw_observation, reproduction_ok
 from .calibration import build_splits
 from .common import git_state, load_data, load_detector, load_purifier, purifier_for_defense
 from .instances import Scorer, errors_tf, make_geometry, window_index
 from .purifier import Purifier, seed_pair
 
-# SWaT attacks (data/SWAT/process_SWaT.py): documentation number, first row and end
-# (exclusive) in the test file, target components
-SWAT_ATTACKS = [
-    (1, 1738, 2673, "MV101"), (2, 3046, 3491, "P102"), (3, 4901, 5283, "LIT101"),
-    (6, 7233, 7432, "AIT202"), (7, 7685, 8113, "LIT301"), (8, 11385, 12355, "DPIT301"),
-    (10, 15361, 16084, "FIT401"), (13, 90662, 90917, "MV304"), (16, 93424, 93705, "LIT301"),
-    (17, 103092, 103797, "MV303"), (19, 115822, 116080, "AIT504"), (20, 116123, 116515, "AIT504"),
-    (21, 116999, 117701, "LIT101"), (22, 132896, 133362, "UV401/AIT502"), (23, 142927, 143611, "DPIT301"),
-    (24, 172268, 172588, "P203/P205"), (25, 172892, 173499, "LIT401"), (26, 198273, 199716, "P102/LIT301"),
-    (27, 227828, 228362, "LIT401"), (28, 229519, 263727, "P302"), (30, 280023, 281185, "P101/MV201/LIT101"),
-    (31, 302653, 303020, "LIT401"), (32, 347718, 348315, "LIT301"), (33, 361243, 361674, "LIT101"),
-    (34, 371519, 371618, "P101"), (35, 371893, 372374, "P101"), (36, 389746, 390262, "LIT101"),
-    (37, 436672, 437046, "FIT502"), (38, 437455, 437734, "AIT402/AIT502"), (39, 438184, 438584, "FIT401/AIT502"),
-    (40, 438659, 438955, "FIT401"), (41, 443540, 445191, "LIT301"),
-]
+# SWaT attacks: documentation number, first row and end (exclusive) in the test file,
+# target components (attack_table.py, data/SWAT/attacks.json: the labels of
+# data/SWAT/process_SWaT.py and the targets of Fung et al.)
+SWAT_ATTACKS = [(a.id, a.start, a.end, "/".join(a.targets)) for a in attack_table.table("SWAT")]
 CONTROLLED_MODES = ("stage-all", "stage-sensors", "all-sensors", "all")
 
 
@@ -346,7 +337,7 @@ def whitebox_conceal(x_test, segments, masks, target: _TargetScore, geom, theta,
 
 
 # ---------------------------------------------------------------------- evaluation
-def add_erba_args(ap):
+def add_evaluate_args(ap):
     ap.add_argument("--defense", required=True, help="defense_*.json written by calibrate (level 0 = no defense)")
     ap.add_argument("--concealed", nargs="*", default=[], metavar="NPZ",
                     help="concealed.npz files written by `conceal` (black-box attacks) to evaluate")
@@ -366,6 +357,10 @@ def add_erba_args(ap):
     ap.add_argument("--whole-runs", action="store_true", help="also evaluate every whole attack of at most --max-run rows")
     ap.add_argument("--max-run", type=int, default=10000)
     ap.add_argument("--eval-draws", type=int, default=10)
+    ap.add_argument("--full-final", action="store_true",
+                    help="also decide on EVERY row of the final split (as calibrate does) and compute the IPAL "
+                         "metrics (evaluation/: attacks detected, time to detection, separate false alarms, "
+                         "eTaPR, ...) of each series; as costly as one calibration per series and draw")
     ap.add_argument("--require-reproduction", default=None, metavar="CALIBRATION_JSON")
 
 
@@ -376,7 +371,7 @@ def defense_purifier(dfn, cols, x_train):
     return purifier_for_defense(dfn, cols, x_train)
 
 
-def run_erba(args) -> int:
+def run_evaluate(args) -> int:
     """Clean detection, then every requested attack, on one defense."""
     started = time.time()
     if args.require_reproduction:
@@ -419,6 +414,9 @@ def run_erba(args) -> int:
     whole = [r for r in runs if r["end"] - r["start"] <= args.max_run] if args.whole_runs else []
     rows_w = np.concatenate([np.arange(max(r["start"], first), r["end"]) for r in whole]) if whole else None
     near_w = det.near(rows_w) if whole else None
+    full_rows = np.arange(first, n) if args.full_final else None
+    attack_ids = (attack_table.row_ids(args.dataset, infer_attack_labels(args.dataset, y_test), strict=False)
+                  if args.full_final else None)
     print(f"{name} | defense {dfn.get('purifier_kind', 'diffpure')} level {dfn.get('level', dfn['t_star'])} "
           f"observed={'raw' if raw else 'purified'} keep_actuators={bool(dfn.get('keep_actuators'))} "
           f"theta={det.theta:.6g} w={det.window} | {len(runs)} attacks, {len(targets)} block rows, "
@@ -428,6 +426,14 @@ def run_erba(args) -> int:
         res = dict(blocks=np.stack([det.decide(series, targets, near, seed0 + 1000 * d) for d in range(draws)]))
         if whole:
             res["whole"] = np.stack([det.decide(series, rows_w, near_w, seed0 + 500 + 1000 * d) for d in range(draws)])
+        if full_rows is not None:
+            res["ipal"] = []
+            for d in range(draws):
+                dec = det.decide(series, full_rows, full_rows, seed0 + 700 + 1000 * d, full=True)
+                flagged = np.zeros(len(series), dtype=bool)
+                flagged[off + full_rows] = dec
+                m, _, _ = evaluate_part(flagged, attack_ids, args.dataset, "final", off + first, off + n)
+                res["ipal"].append(ipal_summary(m))
         return res
 
     def per_run_rows(tag, res, stats=None):
@@ -448,8 +454,14 @@ def run_erba(args) -> int:
         return rows
 
     def headline(res, rows):
-        return dict(flagged=float(res["blocks"].mean()), flagged_std=float(res["blocks"].mean(axis=1).std()),
-                    attacks_detected=float(np.mean([p["detected"] for p in rows])))
+        out = dict(flagged=float(res["blocks"].mean()), flagged_std=float(res["blocks"].mean(axis=1).std()),
+                   attacks_detected=float(np.mean([p["detected"] for p in rows])))
+        if "ipal" in res:  # mean and std over the draws of every IPAL summary metric
+            for key in res["ipal"][0]:
+                values = [r[key] for r in res["ipal"] if r.get(key) is not None]
+                out[f"ipal_{key}"] = float(np.mean(values)) if values else None
+                out[f"ipal_{key}_std"] = float(np.std(values)) if values else None
+        return out
 
     clean = evaluate(x_test, 50_000_000)
     per_run = per_run_rows("none", clean)
