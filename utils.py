@@ -125,9 +125,21 @@ def custom_train_test_split(dataset_name, Xtest, Ytest, test_size=0.7, shuffle=F
     return Xtest_val, Xtest_test, Ytest_val, Ytest_test
 
 
+class _HyphenAliasParser(argparse.ArgumentParser):
+    """Every --long_option also accepts --long-option, the spelling of the other
+    commands of the repository (the destination keeps the underscore)."""
+
+    def add_argument(self, *names, **kwargs):
+        names = list(names)
+        for name in list(names):
+            if name.startswith("--") and "_" in name and name.replace("_", "-") not in names:
+                names.append(name.replace("_", "-"))
+        return super().add_argument(*names, **kwargs)
+
+
 def get_argparser():
     
-    parser = argparse.ArgumentParser()
+    parser = _HyphenAliasParser()
     
     parser.add_argument("model", 
         help="Type of model to use",

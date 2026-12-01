@@ -31,9 +31,46 @@ diffusion-based and other purification methods.
              on the clean, the attacked and the purified series
 ```
 
+## Quick start
+
+One command, `python3 -m icsdare`, for every stage (run it from the repository root;
+`python3 -m icsdare <command> --help` for the options). A detector is always named by its
+folder, `--model-dir models/<run>/`: its type, history, threshold and window come from its
+`.json`.
+
+```sh
+python3 -m icsdare list                                           # datasets, detectors, attacks, methods
+python3 -m icsdare data hai                                       # an open dataset (SWaT/WADI: data/README.md)
+python3 -m icsdare train CNN SWAT-CLEAN --run-name my_cnn         # a neural detector (main_train.py)
+python3 -m icsdare train MINMAX SWAT-CLEAN --run-name ipal_minmax # an IPAL baseline (main_train_baseline.py)
+python3 -m icsdare evaluate --parts final models/swatchrono_cnn_s7
+python3 -m icsdare attribute --model-dir models/swatchrono_cnn_s7
+python3 -m icsdare attack --dataset SWAT-CLEAN --model-dir models/swatchrono_cnn_s7 --attack pgd_mse --goal evasion
+python3 -m icsdare conceal --dataset SWAT-CLEAN --model-dir models/swatchrono_cnn_s7 --attack replay
+python3 -m icsdare purify calibrate --help
+```
+
+A whole benchmark (detectors x evaluation, attribution, attacks, concealment, defenses)
+from one JSON file, run here or on the cluster, and one table of every result:
+
+```sh
+python3 -m icsdare bench configs/bench_swat_example.json --plan    # the commands it will run
+python3 -m icsdare bench configs/bench_swat_example.json           # run them (finished ones are skipped)
+python3 -m icsdare bench configs/bench_swat_example.json --tasks tasks.txt   # or on Slurm:
+sbatch --array=0-$(($(wc -l < tasks.txt) - 1))%4 --export=ALL,TASKS=$PWD/tasks.txt slurm/bench.sbatch
+python3 -m icsdare results outputs/bench/swat_example             # results.csv: one row per stage x detector x item
+```
+
+The format of the configuration is in `icsdare/bench.py`; white-box attacks are left out
+for the IPAL baselines, which have no gradients. The `main_*.py` scripts below remain the
+commands `icsdare` runs, with the same options.
+
 ## Repository layout
 
 ```text
+icsdare/                 the single entry point (python3 -m icsdare), the benchmark runner
+                         and the results table
+configs/                 benchmark configurations (configs/bench_swat_example.json)
 main_train.py            train a detector, choose threshold and window (the reference)
 main_attribution.py      attribution of alarms     -> attribution/
 main_adversarial.py      gradient attacks            -> adversarial/

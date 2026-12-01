@@ -35,6 +35,7 @@ Without `--mail-user`, Slurm sends the notifications to the submitting user.
 | `swat_model_search.sbatch` | hyperparameter search: one configuration of `model_search_grid.txt` per array element (`SEED=`, `GRID=`); table with `python3 -m tools.model_search_summary` |
 | `retune_thresholds.sbatch` | re-chooses threshold and window of each detector; must reproduce the stored values |
 | `per_attack_chrono.sbatch` | per-attack detection of the 18 detectors, no attacker |
+| `bench.sbatch` | one task of a benchmark of `python3 -m icsdare bench CONFIG --tasks tasks.txt` per array task: `sbatch --array=0-$(($(wc -l < tasks.txt) - 1))%4 --export=ALL,TASKS=$PWD/tasks.txt slurm/bench.sbatch`; finished tasks (DONE) are skipped |
 | `evaluate_detectors.sbatch` | IPAL-style evaluation (`evaluation/README.md`) of trained detectors, no attacker (`MODELS=`, `PARTS=`, `OUT=`) |
 | `tep_manipulations.sbatch` | the TEP manipulations of Fung et al. against TEP detectors: IPAL metrics and attribution of each manipulation, spread over an array job (`sbatch --array=0-19 --export=ALL,MODELS="models/tep_*" slurm/tep_manipulations.sbatch`) |
 | `attribution.sbatch` | attribution of the alarms to the manipulated features (`attribution/README.md`), one detector per array task: `sbatch --array=0-17 slurm/attribution.sbatch` (`MODELS=`, `DATASET=` (default SWAT-CLEAN), `METHODS=`, `SAMPLES=`, `SERIES=` for an attacked series, `OUT=`) |

@@ -1,0 +1,21 @@
+{
+ "out": "outputs/bench/swat_example",
+ "dataset": "SWAT-CLEAN",
+ "detectors": ["models/swatchrono_ae_s7", "models/swatchrono_cnn_s7", "models/swatchrono_lstm_s7"],
+ "evaluate": {"parts": ["tune", "final"]},
+ "attribution": {"args": {"methods": ["MSE", "SM", "IG", "LEMNA"], "samples": 50, "lemna-rows": 10, "part": "final"}},
+ "attacks": [
+  {"name": "pgd_mse_eps5", "attack": "pgd_mse", "goal": "evasion",
+   "args": {"epsilon-range-fraction": 0.05, "alpha-relative": 0.1, "iterations": 100, "protect-actuators": true,
+            "max-targets": 2000, "target-sampling": "segments"}},
+  {"name": "pgd_hinge_eps5", "attack": "pgd_hinge", "goal": "evasion",
+   "args": {"epsilon-range-fraction": 0.05, "alpha-relative": 0.1, "iterations": 100, "protect-actuators": true,
+            "max-targets": 2000, "target-sampling": "segments"}},
+  {"name": "corrshift_feva_eps5", "attack": "corrshift_feva", "goal": "evasion",
+   "args": {"epsilon-range-fraction": 0.05, "protect-actuators": true}}
+ ],
+ "concealment": [
+  {"name": "replay", "attack": "replay", "constraint": "unconstrained"},
+  {"name": "autoencoder", "attack": "autoencoder", "constraint": "unconstrained"}
+ ]
+}
