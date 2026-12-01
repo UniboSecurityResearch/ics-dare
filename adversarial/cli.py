@@ -267,7 +267,7 @@ def parse_args() -> argparse.Namespace:
         help=(
             "Recompute theta internally as np.quantile(validation_instance_errors, p), "
             "reproducing main_train.py on its chronological validation split (AE: the last "
-            "20% of the training rows; sequence: utils.train_val_history_idx_split). "
+            "20%% of the training rows; sequence: utils.train_val_history_idx_split). "
             "Accepts 0.95 or 95. "
             "See --instance-threshold-ref to select the benign reference set."
         ),
