@@ -29,12 +29,12 @@ The window is `X[t+d-Lw+1 .. t+d]` with `Lw = 128` (`--context`, the length the
 diffusion model is trained on) and a **look-ahead** of `d` rows. With `d = 0` (a
 causal purifier) the scored row is the last row of the window, where the denoiser has
 no right-hand context: on SWAT-CLEAN validation rows its reconstruction error there
-is about 4-5 times the error inside the window, and one to three rows of
+is about 2.0-2.5 times the error inside the window, and one to three rows of
 context remove almost all the gap. `d` is therefore chosen by a fixed rule on benign
 validation rows (`check_denoiser.py`: the smallest `d <= 8` within 20% of the best
-reachable error in every noise band; `d = 3` on the development model, stable across
-seeds; `d = 2` for `models/diffusion_swat_v1`, the model of phases 1_v2, 2 and 3, in
-`outputs/purification/phase1_v2/denoiser_check/check.json`). On SWaT (1 row per second) this delays every decision by `d` seconds; the
+reachable error in every noise band; `d = 2` for `models/diffusion_swat_v1`, the model
+of phases 1_v2, 2 and 3, in `outputs/purification/phase1_v2/denoiser_check/check.json`).
+On SWaT (1 row per second) this delays every decision by `d` seconds; the
 repository's own decision rule already uses scores up to `w // 2` steps ahead
 (centered window). The causal purifier is calibrated as well, for comparison.
 With `t* = 0` the purifier is the identity and the defended detector *is* the
@@ -94,6 +94,7 @@ the test file with the same metric and FPR cap), and is reported on the final pa
 | `../main_train_purifier.py` | training of the MagNet / Defense-GAN window models |
 | `../slurm/purification.sbatch` | generic cluster worker (one task line per array element) |
 | `../slurm/purification_phase*.sh`, `../slurm/purification_followup.sh` | launchers of each phase (`--plan`, queue, `--report`) |
+| `../purification_analysis/` | read-only Perl analysis of the phase-2 records (p-values, per-block matrix, theta-alone control, follow-up tables; Perl core modules only; usage in each header) |
 
 ## Checks built into the code
 

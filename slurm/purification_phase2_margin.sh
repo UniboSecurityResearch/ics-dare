@@ -3,7 +3,7 @@
 # objective aligned with the detector's decision (--loss margin, purification/attack.py
 # objective_terms), because the phase-2 attack-strength check found the standard
 # false-alarm attack NOT saturated under purification: the log-score variant beat it by
-# more than 1 point in 11 of the 18 defended seed-7 cases (up to +14.4 points), and the
+# more than 1 point in 12 of the 18 defended seed-7 cases (up to +14.4 points), and the
 # mean objective raised the mean score while the share of targets flagged stayed flat.
 # Reuses the phase-2 calibrations and settings; outputs go into the same tree
 # (outputs/purification/phase2/<detector>/range<B>/t<t*>/<label>/false_alarm), so
