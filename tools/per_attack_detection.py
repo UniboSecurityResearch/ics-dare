@@ -39,7 +39,15 @@ def segments(mask):
     return list(zip(np.flatnonzero(diff == 1), np.flatnonzero(diff == -1)))
 
 
-def analyse(model_dir, dataset, out_dir, batch_size, gru_rule="same", final_start=None):
+def detector_decisions(model_dir, dataset, batch_size=4096, gru_rule="same"):
+    """Decisions of a stored detector on every row of the test file, computed exactly as
+    the attack code does: mean squared error per row, threshold and window from the
+    model's .json, the model's own window rule, on the whole series.
+
+    Returns None if the folder has no .json, else a dict with name, model_type, theta,
+    window, flagged (bool per test row), attack (bool per test row, the labels) and
+    first, last: the rows [first, last) the model scores (sequence models need a
+    history before their first row)."""
     jsons = sorted(glob.glob(os.path.join(model_dir, "*.json")))
     if not jsons:
         print(f"SKIP {model_dir}: no .json")
@@ -57,9 +65,6 @@ def analyse(model_dir, dataset, out_dir, batch_size, gru_rule="same", final_star
     x_test, labels, _ = load_test_data(dataset, scaler=scaler)
     x_test = np.asarray(x_test, dtype=np.float32)
     attack = np.asarray(infer_attack_labels(dataset, np.asarray(labels)), dtype=bool)
-    part = splits.bounds(dataset, len(x_test))
-    if final_start is not None:  # explicit override; the final part is then the tail
-        part = splits.Bounds(0, final_start, final_start, len(x_test))
 
     first, last = valid_target_bounds(model_type, len(x_test), history, target_offset)
     idx = np.arange(first, last, dtype=np.int64)
@@ -67,6 +72,20 @@ def analyse(model_dir, dataset, out_dir, batch_size, gru_rule="same", final_star
     scores = instance_detection_scores(errors, "mean_mse")
     flagged = np.zeros(len(x_test), dtype=bool)
     flagged[idx] = repo_cached_detect(scores, theta, window, model_type, gru_rule)
+    return dict(name=name, model_type=model_type, theta=theta, window=window,
+                flagged=flagged, attack=attack, first=int(first), last=int(last))
+
+
+def analyse(model_dir, dataset, out_dir, batch_size, gru_rule="same", final_start=None):
+    d = detector_decisions(model_dir, dataset, batch_size, gru_rule)
+    if d is None:
+        return None
+    name, theta, window = d["name"], d["theta"], d["window"]
+    flagged, attack, first, last = d["flagged"], d["attack"], d["first"], d["last"]
+    n_rows = len(flagged)
+    part = splits.bounds(dataset, n_rows)
+    if final_start is not None:  # explicit override; the final part is then the tail
+        part = splits.Bounds(0, final_start, final_start, n_rows)
 
     rows = []
     for k, (s, e) in enumerate(segments(attack)):
@@ -88,9 +107,9 @@ def analyse(model_dir, dataset, out_dir, batch_size, gru_rule="same", final_star
     for r in rows:
         r["in_final"] = part.final_start <= r["start"] < part.final_end
     fin_rows = [r for r in rows if r["in_final"]]
-    in_final = np.zeros(len(x_test), dtype=bool)
+    in_final = np.zeros(n_rows, dtype=bool)
     in_final[part.final_start:part.final_end] = True
-    valid = np.zeros(len(x_test), dtype=bool)
+    valid = np.zeros(n_rows, dtype=bool)
     valid[first:last] = True
     att_f = attack & in_final & valid
     ben_f = ~attack & in_final & valid

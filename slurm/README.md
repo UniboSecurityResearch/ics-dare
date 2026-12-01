@@ -30,6 +30,7 @@ Without `--mail-user`, Slurm sends the notifications to the submitting user.
 | `swat_model_search.sbatch` | hyperparameter search: one configuration of `model_search_grid.txt` per array element (`SEED=`, `GRID=`); table with `python3 -m tools.model_search_summary` |
 | `retune_thresholds.sbatch` | re-chooses threshold and window of each detector; must reproduce the stored values |
 | `per_attack_chrono.sbatch` | per-attack detection of the 18 detectors, no attacker |
+| `evaluate_detectors.sbatch` | IPAL-style evaluation (`evaluation/README.md`) of trained detectors, no attacker (`MODELS=`, `PARTS=`, `OUT=`) |
 | `swat_sweep.sbatch` | evasion sweep: 15 detectors x 6 budgets (array 0-89); `SWEEP_MODELS=lin` for the linear model |
 | `final_round.sh` | launcher: retune, per-attack detection, CorrShift FEVA, linear model |
 | `purification.sbatch` | generic worker: one line of a task file per array element |

@@ -12,6 +12,7 @@ python3 -m tools.<script> --help
 |---|---|
 | `retune_thresholds.py` | re-chooses threshold and window of a trained detector; prints `reproduces stored: YES` when the stored `.json` is reproduced on this machine |
 | `per_attack_detection.py` | detection of every labelled attack by a trained detector, no attacker |
+| `evaluate_detectors.py` | IPAL-style evaluation of trained detectors on clean data: point, scenario and time-aware metrics (`evaluation/README.md`) |
 | `model_search_summary.py` | table of the trained detectors of the hyperparameter search |
 | `sweep_analysis.py` | tables of the evasion sweep (`slurm/swat_sweep.sbatch`) |
 | `purification_report.py` | tables of the purification experiments |
