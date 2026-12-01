@@ -29,6 +29,11 @@ under its own licence; the text of the Apache License 2.0 is in LICENSE-APACHE-2
 * affiliation-metrics-py (Huet et al.), commit 8d84498, MIT:
   evaluation/third_party/affiliation/.
 
+* ipal_ids_framework (Wolsing et al.), commit 0d71866, MIT, Copyright (c) 2021 FKIE-CAD:
+  baselines/ ports six of its detectors (licence in baselines/LICENSE-ipal_ids_framework,
+  changes in baselines/README.md); tests/baselines/data/ holds outputs of its original
+  classes, used to check the port.
+
 * ipal_datasets (Wolsing et al.), commit 2fae854, MIT: the descriptions, attack points
   and IPAL intervals in data/*/attacks*.json.
 

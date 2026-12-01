@@ -139,8 +139,10 @@ def parse_args() -> argparse.Namespace:
     attack.add_argument(
         "--score",
         choices=["mean_mse", "max_mse", "threshold_max", "threshold_smooth"],
-        default="mean_mse",
+        default=None,
         help=(
+            "Default: the detector's instance score (mean_mse; max_mse for the IPAL baselines). "
+            
             "DIFFERENTIABLE OPTIMIZATION LOSS for fgsm_mse/pgd_mse/pgd_topk/corrshift. "
             "This is NOT the operative detector: attack success and detection rates are "
             "ALWAYS decided by the scalar instance-level theta+window detector "
@@ -464,6 +466,8 @@ def parse_args() -> argparse.Namespace:
         args.detection_window = 1
     if args.instance_score is None:
         args.instance_score = "mean_mse"
+    if args.score is None:  # optimise what the detector thresholds (max_mse for the IPAL baselines)
+        args.score = args.instance_score
     if args.eligible_protocol:
         if args.goal != "evasion":
             parser.error("--eligible-protocol requires --goal evasion")

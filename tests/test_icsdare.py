@@ -101,3 +101,27 @@ def test_entry_point(monkeypatch, capsys):
     assert calls[1] == ("main_train.py", ["CNN", "SWAT-CLEAN", "--run-name", "y"])
     assert calls[2] == ("main_adversarial.py", ["--help"])
     assert icsdare_main(["list"]) == 0 and "swatchrono_cnn_s7" in capsys.readouterr().out
+
+
+def test_plan_leaves_white_box_attacks_out_for_baselines(tmp_path, monkeypatch):
+    import numpy as np
+    from baselines import BASELINES
+    folder = tmp_path / "models" / "ipal_minmax"
+    folder.mkdir(parents=True)
+    rng = np.random.default_rng(0)
+    model = BASELINES["MINMAX"]().fit(rng.standard_normal((200, 3)), ["a", "b", "c"])
+    model.save(str(folder / "MINMAX-SWAT-CLEAN"),
+               extra={"model_type": "MINMAX", "history": 0, "best_theta": 1.0, "best_window": 1, "instance_score": "max"})
+    cfg = dict(CONFIG, detectors=[str(folder), "models/swatchrono_ae_s7"])
+    tasks, skipped = bench.plan(cfg)
+    attacks = [(cmd[cmd.index("--model-dir") + 1], cmd[cmd.index("--attack") + 1])
+               for _, cmd in tasks if cmd[0] == "main_adversarial.py"]
+    assert (str(folder), "pgd_mse") not in attacks and (str(folder), "corrshift_feva") in attacks
+    assert ("models/swatchrono_ae_s7", "pgd_mse") in attacks
+    assert len(skipped) == 1 and "needs gradients" in skipped[0]
+    from adversarial.cli import parse_args
+    monkeypatch.setattr(sys, "argv", ["x", "--dataset", "SWAT-CLEAN", "--model-dir", str(folder), "--attack", "corrshift",
+                                      "--goal", "evasion"])
+    a = parse_args()
+    assert a.model_type == "MINMAX" and a.instance_score == "max_mse" and a.score == "max_mse"
+    assert a.instance_threshold == 1.0 and a.model_path.endswith("MINMAX-SWAT-CLEAN.json")

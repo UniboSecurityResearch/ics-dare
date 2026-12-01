@@ -13,6 +13,7 @@ None of them needs a dataset or a trained model.
 |---|---|
 | `test_splits.py` | `splits.py` cuts the test file exactly as `main_train.py` |
 | `test_decision_rule.py` | the single decision rule equals the per-model copies it replaced |
+| `baselines/` | the IPAL baselines: alarms identical to IPAL's original classes on synthetic plants (stored outputs of IPAL in `data/`), causality and bounded history, save/load through `detector/store.py`, `main_train_baseline.py` end to end |
 | `test_icsdare.py` | `python3 -m icsdare`: the benchmark plan (every generated command is accepted by its script), the task file, the results table, the dispatch of the commands |
 | `test_threat_models.py` | every attack declares its threat model and objective; `calibrate` keeps a finished folder |
 | `test_datasets.py` | HAI, TEP and BATADAL-2 / BATADAL-2-WB: dataset names, the loader on small synthetic files, the TEP manipulation names, the HAI table, the BATADAL 8-14 table against the bundled files |

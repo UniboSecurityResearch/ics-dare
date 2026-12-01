@@ -72,6 +72,7 @@ icsdare/                 the single entry point (python3 -m icsdare), the benchm
                          and the results table
 configs/                 benchmark configurations (configs/bench_swat_example.json)
 main_train.py            train a detector, choose threshold and window (the reference)
+main_train_baseline.py   train an IPAL baseline -> baselines/
 main_attribution.py      attribution of alarms     -> attribution/
 main_adversarial.py      gradient attacks            -> adversarial/
 main_concealment.py      concealment attacks (Erba et al.) -> concealment/
@@ -83,7 +84,10 @@ data_loader.py, utils.py, metrics.py   shared library modules
 splits.py                tuning and final parts of a test file
 attack_table.py          the dataset's attacks: rows, documented number, manipulated
                          features (data/*/attacks*.json; TEP: from the manipulation name)
-detector/                the six detectors and their decision rule
+detector/                the six neural detectors, their decision rule, and store.py (a
+                         detector folder read by every command)
+baselines/               six detectors of the IPAL framework (MinMax, Histogram, SteadyTime,
+                         Autoregression, GeCo, Isolation Forest), not differentiable
 attribution/             attribution methods (Fung et al. NDSS 2024, ported to TF2)
 evaluation/              IPAL-style evaluation (ipal_evaluate, ported): point, scenario
                          and time-aware metrics, `python3 -m evaluation`
@@ -99,6 +103,7 @@ outputs/, plots/, npys/  working folders written by the scripts (not tracked)
 | Part | Entry point | Package / docs |
 |---|---|---|
 | Detectors: AE, CNN, DNN, GRU, LSTM, LIN (and ID, the identity: output = input, a sanity baseline) | `main_train.py` | `detector/`, `data_loader.py`, `utils.py`, `metrics.py`, `splits.py` |
+| IPAL baselines: MinMax, Histogram, SteadyTime, Autoregression, GeCo, Isolation Forest | `main_train_baseline.py` | [`baselines/`](baselines/README.md) |
 | Evaluation of detectors (IPAL metrics) | `python3 -m tools.evaluate_detectors` | [`evaluation/`](evaluation/README.md) |
 | The dataset's attacks and their manipulated features | `attack_table.py` | `data/{SWAT,WADI,BATADAL,HAI}/attacks.json`, `data/BATADAL/attacks_2.json`, [`data/README.md`](data/README.md) |
 | Attribution (MSE, saliency, SmoothGrad, IG, EG, LEMNA, SHAP) | `main_attribution.py` | [`attribution/`](attribution/README.md) |
@@ -120,6 +125,9 @@ outputs/, plots/, npys/  working folders written by the scripts (not tracked)
 | defense-blind PGD | `main_purification.py attack --gradient blind` | **white box** of the detector only (does not know the purifier) | as `pgd_*` |
 | white-box concealment (Erba & Tippenhauer 2023) | `main_purification.py evaluate --whitebox undefended / defended` | **white box**, of the undefended or of the defended detector | online, current reading only, continuous sensors of the controlled stage |
 
+The IPAL baselines have no gradients: the white-box attacks, gradient attribution and
+purification do not apply to them (the commands refuse, `icsdare bench` leaves them out);
+`corrshift`, `corrshift_feva`, concealment, evaluation and the MSE / LEMNA attribution do.
 `main_adversarial.py` writes the knowledge of each run in `summary.csv`
 (`threat_model`: `white-box`, `black-box-scores`, `black-box-decisions`) together with the
 quantity the attack optimises (`optimization_objective`).
@@ -266,6 +274,10 @@ The evaluation metrics (`evaluation/`, see its README for the references of each
       doi =          {10.1145/3545948.3545968},
       year =         {2022},
     }
+
+The baseline detectors (`baselines/`): IPAL (above) and, for GeCo, Wolsing, Wagner, Lux,
+Wehrle, Henze, *GeCos Replacing Experts: Generalizable and Comprehensible Industrial
+Intrusion Detection*, USENIX Security 2025.
 
 The attribution methods (`attribution/`):
 
