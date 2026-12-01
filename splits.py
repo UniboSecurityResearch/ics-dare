@@ -72,12 +72,23 @@ def final_start(dataset: str, n_rows: int, test_size: float = TEST_SIZE) -> int:
     return b.final_start
 
 
+# Rows of the processed test files (process_SWaT.py, ...), used by test_rows() only when the
+# file is not on this machine (e.g. to analyse copied results on a laptop).
+KNOWN_TEST_ROWS = {"SWAT": 449919, "SWAT-CLEAN": 449919}
+
+
 def test_rows(dataset: str) -> int:
     """Number of data rows of the processed test file (header excluded), without
-    loading it into memory. Run from the repository root."""
+    loading it into memory. Run from the repository root. Without the file, the known
+    length of KNOWN_TEST_ROWS."""
     try:
         path = TEST_FILES[dataset]
     except KeyError:
         raise ValueError(f"unknown dataset {dataset!r}") from None
-    with open(path, newline="") as fd:
-        return sum(1 for _ in csv.reader(fd)) - 1
+    try:
+        with open(path, newline="") as fd:
+            return sum(1 for _ in csv.reader(fd)) - 1
+    except FileNotFoundError:
+        if dataset in KNOWN_TEST_ROWS:
+            return KNOWN_TEST_ROWS[dataset]
+        raise

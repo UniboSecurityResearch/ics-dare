@@ -25,3 +25,10 @@ def test_swat_final_start():
 def test_final_start_refuses_head_final_part():
     with pytest.raises(ValueError):
         splits.final_start("BATADAL", 4177)
+
+
+def test_test_rows_without_the_file(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)  # no data/ here
+    assert splits.test_rows("SWAT-CLEAN") == 449919
+    with pytest.raises(FileNotFoundError):
+        splits.test_rows("WADI")
