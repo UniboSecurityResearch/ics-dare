@@ -44,7 +44,7 @@ DIFF=models/diffusion_swat_v1
 MODEL=models/swatchrono_ae_s7
 
 if [[ "${1:-}" == "--report" ]]; then
-    python3 purification_report.py "$P1" | tee "$P1/report.txt"
+    python3 -m tools.purification_report "$P1" | tee "$P1/report.txt"
     if [[ -f "$P1/jobs.txt" ]]; then
         IDS=$(awk '{print $2}' "$P1/jobs.txt" | paste -sd, -)
         sacct -j "$IDS" -P --format=JobID,JobName,State,ExitCode,Elapsed,MaxRSS > "$P1/sacct.txt" || true

@@ -10,7 +10,7 @@
 # attack 28 excluded); tests are exact sign-flip tests with the block (or attack) as unit.
 # Feeds the thesis tables of the follow-up checks.
 #
-# Usage:   perl purification_analysis/analysis_followup.pl PHASE2_DIR OUT_DIR > OUT_DIR/summary.txt
+# Usage:   perl tools/purification_analysis/analysis_followup.pl PHASE2_DIR OUT_DIR > OUT_DIR/summary.txt
 #   PHASE2_DIR  outputs/purification/phase2 (or an extracted archive of it); needs, besides
 #               the per_target.json files, table_calibration.csv and
 #               <run>/per_attack/{standard,sensors}/per_attack.csv, final_metrics.csv

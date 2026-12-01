@@ -60,7 +60,7 @@ CAL1=outputs/purification/phase1_v2/calib/k10_ddpm
 MODE="${1:-queue}"
 
 if [[ "$MODE" == "--report" ]]; then
-    python3 purification_report.py "$P2" | tee "$P2/report.txt"
+    python3 -m tools.purification_report "$P2" | tee "$P2/report.txt"
     if [[ -f "$P2/jobs.txt" ]]; then
         IDS=$(awk '{print $2}' "$P2/jobs.txt" | paste -sd, -)
         sacct -j "$IDS" -P --format=JobID,JobName,State,ExitCode,Elapsed,MaxRSS > "$P2/sacct.txt" || true

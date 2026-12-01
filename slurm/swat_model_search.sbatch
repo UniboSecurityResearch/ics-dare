@@ -22,7 +22,7 @@
 #   sbatch --array=4,12 --export=ALL,SEED=21 slurm/swat_model_search.sbatch   # other seeds
 # GRID=<file> replaces slurm/model_search_grid.txt. Run: search_<tag>_s<seed>, model in
 # models/<run>/, log in outputs/<run>/training.log; a run whose model .json exists is
-# skipped. Table of all runs: python3 model_search_summary.py
+# skipped. Table of all runs: python3 -m tools.model_search_summary
 
 set -euo pipefail
 REPO="${REPO:-${SLURM_SUBMIT_DIR:-$PWD}}"   # the folder sbatch was called from: the repository root

@@ -27,7 +27,7 @@ Without `--mail-user`, Slurm sends the notifications to the submitting user.
 | Script | What it does |
 |---|---|
 | `swat_chrono_seeds.sbatch` | trains the 18 reference detectors (`models/swatchrono_<arch>_s<seed>`) |
-| `swat_model_search.sbatch` | hyperparameter search: one configuration of `model_search_grid.txt` per array element (`SEED=`, `GRID=`); table with `python3 model_search_summary.py` |
+| `swat_model_search.sbatch` | hyperparameter search: one configuration of `model_search_grid.txt` per array element (`SEED=`, `GRID=`); table with `python3 -m tools.model_search_summary` |
 | `retune_thresholds.sbatch` | re-chooses threshold and window of each detector; must reproduce the stored values |
 | `per_attack_chrono.sbatch` | per-attack detection of the 18 detectors, no attacker |
 | `swat_sweep.sbatch` | evasion sweep: 15 detectors x 6 budgets (array 0-89); `SWEEP_MODELS=lin` for the linear model |

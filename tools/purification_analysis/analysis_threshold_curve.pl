@@ -11,7 +11,7 @@
 # without any attack (B), in blocks (/18, /18, /19, /19), averaged per architecture.
 # Feeds the thesis section on raising theta alone as the competing explanation.
 #
-# Usage:   perl purification_analysis/analysis_threshold_curve.pl PHASE2_DIR > summary.txt
+# Usage:   perl tools/purification_analysis/analysis_threshold_curve.pl PHASE2_DIR > summary.txt
 #   PHASE2_DIR  outputs/purification/phase2 (or an extracted archive of it)
 # Writes nothing but standard output. Needs only Perl and core modules.
 use strict; use warnings; use JSON::PP; use List::Util qw(max sum0);

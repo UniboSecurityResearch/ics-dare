@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Collect the purification results into tables (CSV + text), read-only.
 
-    python3 purification_report.py outputs/purification/phase1 [more roots]
+    python3 -m tools.purification_report outputs/purification/phase1 [more roots]
 
 For every calibrate summary.csv: the clean-detection table (t*, threshold, window,
 F1 / recall / FPR on the final split, mean +- std over purification draws).

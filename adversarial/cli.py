@@ -129,7 +129,7 @@ def parse_args() -> argparse.Namespace:
             "This is NOT the operative detector: attack success and detection rates are "
             "ALWAYS decided by the scalar instance-level theta+window detector "
             "(see --instance-threshold*). 'mean_mse' is the loss aligned with the "
-            "repository detector (errors.mean(axis=1); main_eval.py:298-299). "
+            "repository detector (errors.mean(axis=1), as in main_train.py). "
             "'threshold_max'/'threshold_smooth' encode the legacy per-feature "
             "any_j(error_j>theta_j) rule and are kept ONLY as a research loss."
         ),
@@ -233,7 +233,7 @@ def parse_args() -> argparse.Namespace:
             "Consecutive-timestep window `w` of the scalar detector, exactly as each "
             "model's cached_detect(): a timestep is flagged only if `w` consecutive "
             "instance scores exceed theta. Applied on the WHOLE series then restricted "
-            "to selected targets. Pass the `window` tuned jointly with theta by main_eval.py."
+            "to selected targets. Pass best_window from the model .json (tuned jointly with theta by main_train.py)."
         ),
     )
     threshold.add_argument(
@@ -252,8 +252,8 @@ def parse_args() -> argparse.Namespace:
         type=float,
         default=None,
         help=(
-            "Scalar threshold theta on the aggregated per-instance score, as PRINTED by "
-            "the repository's main_eval.py on the validation set (main_eval.py:176). This "
+            "Scalar threshold theta on the aggregated per-instance score: best_theta from "
+            "the model .json written by main_train.py on its validation split. This "
             "reproduces the ESORICS instance-level detector and is the PREFERRED way to "
             "set theta. Takes precedence over --instance-threshold-percentile; if both "
             "are given, the two values are compared and a divergence beyond "
@@ -278,9 +278,9 @@ def parse_args() -> argparse.Namespace:
         default="validation",
         help=(
             "Benign reference set for --instance-threshold-percentile. 'validation' "
-            "(default) reproduces main_eval.py's held-out 20%% validation split exactly. "
+            "(default) reproduces main_train.py's chronological validation split exactly. "
             "'training' uses a uniform sample of the whole training set (legacy behaviour, "
-            "runs slightly strict and does NOT match main_eval.py)."
+            "runs slightly strict and does NOT match main_train.py)."
         ),
     )
     threshold.add_argument(
@@ -290,7 +290,7 @@ def parse_args() -> argparse.Namespace:
         help=(
             "Aggregation of per-feature squared errors into the per-instance score used "
             "for the detection decision AND for theta reproduction. The repository "
-            "detector uses the MEAN (main_eval.py:298-299); 'max_mse' is non-standard."
+            "detector uses the MEAN (main_train.py); 'max_mse' is non-standard."
         ),
     )
 
@@ -299,9 +299,9 @@ def parse_args() -> argparse.Namespace:
         "--sanity-check",
         action="store_true",
         help=(
-            "Reproduce main_eval.py's scalar detector and print theta plus the benign/"
+            "Reproduce main_train.py's scalar detector and print theta plus the benign/"
             "attack detection rate on the full test series, then EXIT without attacking. "
-            "Run this first: if the numbers do not match main_eval.py the benchmark is "
+            "Run this first: if the numbers do not match main_train.py the benchmark is "
             "not trustworthy. Requires --instance-threshold-percentile (and/or "
             "--instance-threshold)."
         ),

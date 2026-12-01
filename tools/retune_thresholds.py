@@ -19,8 +19,8 @@ two searches in outputs/retune_v1/<run>/; the model folders and the scaler file
 are never written (the training data are loaded untransformed and scaled in
 memory with the saved scaler, which is checked against a fresh fit).
 
-    python3 retune_thresholds.py models/swatchrono_ae_s7 [more model folders]
-    python3 retune_thresholds.py --summary      # table of all results so far
+    python3 -m tools.retune_thresholds models/swatchrono_ae_s7 [more model folders]
+    python3 -m tools.retune_thresholds --summary      # table of all results so far
 """
 import argparse
 import glob

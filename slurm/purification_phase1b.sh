@@ -37,7 +37,7 @@ CAL=outputs/purification/phase1_v2/calib/k10_ddpm
 MODEL=models/swatchrono_ae_s7
 
 if [[ "${1:-}" == "--report" ]]; then
-    python3 purification_report.py "$P" | tee "$P/report.txt"
+    python3 -m tools.purification_report "$P" | tee "$P/report.txt"
     if [[ -f "$P/jobs.txt" ]]; then
         IDS=$(awk '{print $2}' "$P/jobs.txt" | paste -sd, -)
         sacct -j "$IDS" -P --format=JobID,JobName,State,ExitCode,Elapsed,MaxRSS > "$P/sacct.txt" || true

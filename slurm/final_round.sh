@@ -22,9 +22,9 @@ OUT="$REPO/outputs/final_round"
 if [[ "${1:-}" == "--report" ]]; then
     mkdir -p "$OUT"
     # each step runs even if another fails; errors end up in the text files
-    python3 sweep_analysis.py --out "$OUT/analysis" > "$OUT/sweep_analysis.txt" 2>&1 \
+    python3 -m tools.sweep_analysis --out "$OUT/analysis" > "$OUT/sweep_analysis.txt" 2>&1 \
         || echo "WARNING: sweep_analysis.py failed, see $OUT/sweep_analysis.txt"
-    python3 retune_thresholds.py --summary > "$OUT/retune_summary.txt" 2>&1 \
+    python3 -m tools.retune_thresholds --summary > "$OUT/retune_summary.txt" 2>&1 \
         || echo "WARNING: retune summary failed, see $OUT/retune_summary.txt"
     cp slurm.retune.*.out "$OUT/" 2>/dev/null || true
     cp outputs/per_attack_chrono/summary.txt "$OUT/per_attack_summary.txt" 2>/dev/null || true

@@ -2,8 +2,8 @@
 """Summarise the evasion sweep (outputs/sweep_v2). Standard library only, so it
 runs on the login node:
 
-    python3 sweep_analysis.py                       # all runs found
-    python3 sweep_analysis.py --out outputs/sweep_v2/analysis
+    python3 -m tools.sweep_analysis                       # all runs found
+    python3 -m tools.sweep_analysis --out outputs/sweep_v2/analysis
 
 Layout read:  <root>/<run>/<budget>/<attack>/<name>/evasion/
                   checkpoint_metrics.json  iteration_metrics.csv  attack_scores.csv

@@ -3,7 +3,7 @@
 `evaluate_series` reports the optimisation score (--score) on the targets.
 `save_run` writes per-target/summary CSVs and the config JSON, deciding
 attack-success purely from the scalar theta+window detector (never any_j).
-`run_sanity_check` reproduces main_eval.py's detector on the full test series.
+`run_sanity_check` reproduces main_train.py's detector on the full test series.
 """
 
 from __future__ import annotations
@@ -251,17 +251,17 @@ def save_run(
 
 
 def run_sanity_check(ctx: AttackContext) -> None:
-    """Mandatory pre-attack check: reproduce main_eval.py's scalar detector on the full
+    """Mandatory pre-attack check: reproduce main_train.py's scalar detector on the full
     test series and report benign/attack detection rates so they can be compared against
-    the numbers printed by main_eval.py. If they diverge, the benchmark is not reliable.
+    the values stored in the model .json by main_train.py. If they diverge, the benchmark is not reliable.
     """
     args = ctx.args
-    print("\n=== Sanity check: reproducing main_eval.py's scalar detector ===")
+    print("\n=== Sanity check: reproducing main_train.py's scalar detector ===")
     if ctx.instance_threshold is None:
         raise ValueError(
             "Sanity check requires a theta. Pass --instance-threshold-percentile 0.95 "
-            "(reproduces main_eval.py on the validation split) and/or the exact "
-            "--instance-threshold printed by main_eval.py."
+            "(reproduces main_train.py on the validation split) and/or the exact "
+            "--instance-threshold stored in the model .json."
         )
     theta = float(ctx.instance_threshold)
     window = ctx.detection_window
@@ -295,8 +295,8 @@ def run_sanity_check(ctx: AttackContext) -> None:
         f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
         return det_attack, det_benign, precision, recall, f1
 
-    # main_eval.py:52 drops the first window-1 samples before scoring. For the 'same'
-    # rule that shift is not yet applied here, so drop it to mirror main_eval exactly;
+    # main_train.py drops the first window-1 samples before scoring. For the 'same'
+    # rule that shift is not yet applied here, so drop it to mirror main_train exactly;
     # the legacy GRU 'full'+backfill path already had Yhat[window-1:] applied inside
     # repo_cached_detect.
     legacy_gru = args.model_type == "GRU" and gru_rule == "legacy"
@@ -328,7 +328,7 @@ def run_sanity_check(ctx: AttackContext) -> None:
             f"benign_FP={det_b:.4f} | precision={precision:.4f} recall={recall:.4f} F1~={f1:.4f}"
         )
     print(
-        "Compare F1/recall above with main_eval.py's printed value for the SAME "
+        "Compare F1/recall above with main_train.py's printed value for the SAME "
         "percentile+window. A match (within tolerance) confirms the detector is "
         "reproduced; otherwise stop and investigate before benchmarking."
     )

@@ -16,8 +16,8 @@ from adversarial.io_utils import load_scaler
 from data_loader import load_test_data, load_train_data
 
 # Threshold grids. "train" is the grid of the SWAT-CLEAN training runs
-# (slurm/swat_chrono_seeds.sbatch, retune_thresholds.TRAIN_*), "repo" the default grid of
-# main_train.py, "wide" their union (retune_thresholds.WIDE_*).
+# (slurm/swat_chrono_seeds.sbatch, tools/retune_thresholds.TRAIN_*), "repo" the default grid of
+# main_train.py, "wide" their union (tools/retune_thresholds.WIDE_*).
 GRIDS = {
     "train": ([0.98, 0.99, 0.995, 0.999, 0.9995, 0.9999], [1, 3, 5, 10, 20, 30]),
     "repo": ([0.95, 0.96, 0.97, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997,
@@ -65,7 +65,7 @@ def load_detector(model_dir: str):
 
 def load_data(dataset: str):
     """Standardised train/test data with the SAVED scaler, in float64 like main_train
-    (whose fit_transform on the same file gives the same matrix; retune_thresholds.py
+    (whose fit_transform on the same file gives the same matrix; tools/retune_thresholds.py
     checks the saved scaler against a fresh fit)."""
     scaler = load_scaler(dataset)
     raw, cols = load_train_data(dataset, no_transform=True)  # writes nothing

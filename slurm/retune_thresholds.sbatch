@@ -17,7 +17,7 @@
 # Task id -> run: seed = id / 6 (7, 21, 42), model = id % 6 (ae cnn dnn lstm gru lin).
 # Task 0 (AE seed 7) is the check: it must reproduce the stored theta, window and F1
 # (exit code 3 otherwise). Results: outputs/retune_v1/<run>.json;
-# table: python3 retune_thresholds.py --summary
+# table: python3 -m tools.retune_thresholds --summary
 
 set -euo pipefail
 REPO="${REPO:-${SLURM_SUBMIT_DIR:-$PWD}}"   # the folder sbatch was called from: the repository root
@@ -48,5 +48,5 @@ echo "RUN=$RUN HOST=$(hostname) GPU=$GPU_IDS START=$(date -Is)"
     --env "TF_XLA_FLAGS=--tf_xla_auto_jit=0" \
     --env "PYTHONUNBUFFERED=1" \
     "$IMAGE" \
-    python3 -u retune_thresholds.py "models/$RUN" 2>&1 | tee "$REPO/outputs/retune_v1/${RUN}.log"
+    python3 -u -m tools.retune_thresholds "models/$RUN" 2>&1 | tee "$REPO/outputs/retune_v1/${RUN}.log"
 echo "FINISHED $(date -Is)"

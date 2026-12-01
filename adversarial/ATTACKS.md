@@ -7,24 +7,24 @@ comparison protocol. For operational usage see [README.md](README.md); for every
 ## The reference detector (θ + window)
 
 The **operative** detector — the one that decides detection and attack success — is the
-paper/repo detector (`main_eval.py`, `detector/*.cached_detect`), **not** the per-feature
+paper/repo detector (`main_train.py`, `detector/*.cached_detect`), **not** the per-feature
 `any_j` rule:
 
 1. **per-instance score** = **mean** of the per-feature MSE (`errors.mean(axis=1)`,
-   `main_eval.py:298-299`); configurable via `--instance-score` (default `mean_mse`);
+   as in `main_train.py`); configurable via `--instance-score` (default `mean_mse`);
 2. **θ** = percentile of the per-instance error on the **benign validation set**
    (`np.quantile(val_instance_errors, p)`), the chronological validation part of the
    training file used by `main_train.py` (AE: last 20% of the rows; sequence models:
    `utils.train_val_history_idx_split`);
 3. **window** `w`: `w` **consecutive** timesteps above θ, replicating each model's
-   `cached_detect` (see below), tuned jointly with θ on the `main_eval.py` grid.
+   `cached_detect` (see below), tuned jointly with θ by `main_train.py` and stored in the model `.json`.
 
 Setting θ:
 
-- `--instance-threshold <value>` — the value printed by `main_eval.py` (**preferred**);
+- `--instance-threshold <value>` — `best_theta` from the model `.json` written by `main_train.py` (**preferred**);
 - `--instance-threshold-percentile <p>` — recompute θ internally on the *same* validation
   split (`--instance-threshold-ref validation`, default). With `training` it uses a sample
-  of the training set (legacy, does not match `main_eval.py`).
+  of the training set (legacy, does not match `main_train.py`).
 
 If you pass both, the two θ are compared and a divergence beyond `--sanity-tolerance`
 triggers a warning.

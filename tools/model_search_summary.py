@@ -2,8 +2,8 @@
 """Table of the trained SWAT-CLEAN detectors (read-only; standard library only, so it
 runs on the login node).
 
-    python3 model_search_summary.py                  # search_* and swatchrono_* runs
-    python3 model_search_summary.py --out outputs/model_search
+    python3 -m tools.model_search_summary                  # search_* and swatchrono_* runs
+    python3 -m tools.model_search_summary --out outputs/model_search
 
 Reads the training record models/<run>/<model>.json written by main_train.py for every
 run folder models/search_<tag>_s<seed> (slurm/swat_model_search.sbatch) and

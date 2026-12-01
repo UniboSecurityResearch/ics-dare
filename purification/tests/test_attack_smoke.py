@@ -187,7 +187,7 @@ def main():
     tf.random.set_seed(0)
     check_objective_terms()
     world = fake_world()
-    keep = os.environ.get("SMOKE_OUT")  # keep the outputs (e.g. to try purification_per_target.py)
+    keep = os.environ.get("SMOKE_OUT")  # keep the outputs (e.g. to try tools/purification_per_target.py)
     with tempfile.TemporaryDirectory() as tmp:
         if keep:
             os.makedirs(keep, exist_ok=True)

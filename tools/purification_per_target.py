@@ -2,7 +2,7 @@
 """Per-target analysis of purification attacks (read-only; needs per_target.json,
 written by main_purification.py attack since the phase-2 commit).
 
-    python3 purification_per_target.py RUN [RUN_B] [--boot 2000]
+    python3 -m tools.purification_per_target RUN [RUN_B] [--boot 2000]
 
 RUN is an attack output folder (with per_target.json and summary.json).
 * the decision geometry: the share of targets whose whole detection window lies inside

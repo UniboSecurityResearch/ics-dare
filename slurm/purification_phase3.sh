@@ -40,7 +40,7 @@ STEPS=10
 MODE="${1:-queue}"
 
 if [[ "$MODE" == "--report" ]]; then
-    python3 purification_report.py "$P3" | tee "$P3/report.txt"
+    python3 -m tools.purification_report "$P3" | tee "$P3/report.txt"
     if [[ -f "$P3/jobs.txt" ]]; then
         IDS=$(awk '{print $2}' "$P3/jobs.txt" | paste -sd, -)
         sacct -j "$IDS" -P --format=JobID,JobName,State,ExitCode,Elapsed,MaxRSS > "$P3/sacct.txt" || true

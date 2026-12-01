@@ -6,8 +6,8 @@ ICS anomaly detectors of
 (ESORICS 2022 paper).
 
 Detection and attack success **always** use the paper's scalar instance-level detector
-(threshold `θ` on the **mean** per-feature MSE plus a consecutive `w`-window, reproduced
-from `main_eval.py`), **never** the legacy per-feature `any_j` rule. See
+(threshold `θ` on the **mean** per-feature MSE plus a consecutive `w`-window, as stored
+by `main_train.py`), **never** the legacy per-feature `any_j` rule. See
 [ATTACKS.md](ATTACKS.md) for the semantics and [PARAMETERS.md](PARAMETERS.md) for every
 flag.
 
@@ -15,7 +15,7 @@ flag.
 
 ```text
 ics-anomaly-detection/
-├── main_adversarial.py          # entrypoint (like main_eval.py) — run from the ROOT
+├── main_adversarial.py          # entrypoint — run from the ROOT
 └── adversarial/                 # the package (like detector/)
     ├── base.py                  # Attack / WhiteBoxAttack (shared PGD loop)
     ├── attacks/                 # one implementation per attack + the ATTACKS registry
@@ -58,38 +58,35 @@ An attack succeeds when it **flips the detector's decision**, not when it lowers
 
 ## The 3 steps
 
-**0) Get the official θ / percentile / window** (once per model):
+**0) Get θ and the window** (once per model): they are `best_theta` and `best_window` in
+the model `.json` written by `main_train.py`:
 
 ```bash
-python main_eval.py AE BATADAL --run_name results \
-    --ae_model_params_layers 5 --ae_model_params_cf 2.0 \
-    --detect_params_metrics F1 \
-    --detect_params_percentile 0.95 0.99 0.995 \
-    --detect_params_windows 1 3 5 10
-# note the printed "Best ... percentile=..., window=..."
+python3 -c "import json; d = json.load(open('models/swatchrono_ae_s7/AE-SWAT-CLEAN-l5-cf3.0.json')); print(d['best_theta'], d['best_window'])"
 ```
 
-**1) Mandatory sanity check** (reproduces the detector and compares it to main_eval):
+**1) Mandatory sanity check** (reproduces the stored detector):
 
 ```bash
-python main_adversarial.py \
-    --dataset BATADAL --model-type AE \
-    --model-path models/results/AE-BATADAL-l5-cf2.0.h5 \
-    --instance-threshold-percentile 0.95 --detection-window 3 \
+python3 main_adversarial.py \
+    --dataset SWAT-CLEAN --model-type AE \
+    --model-path models/swatchrono_ae_s7/AE-SWAT-CLEAN-l5-cf3.0.h5 \
+    --instance-threshold 0.1307833252882421 --detection-window 20 \
     --sanity-check
 ```
 
-If the benign/attack detection rates do **not** match `main_eval.py`, stop and investigate
-(wrong model/scaler, different percentile/window, wrong `--target-offset`).
+If the benign/attack detection rates do **not** match the model `.json`, stop and investigate
+(wrong model/scaler, different threshold/window, wrong `--history` or `--target-offset`).
 
 **2) Attack** — anatomy of the command:
 
 ```bash
 python main_adversarial.py \
-  --dataset BATADAL --model-type AE --model-path models/results/AE-BATADAL-l5-cf2.0.h5 \
+  --dataset SWAT-CLEAN --model-type AE \
+  --model-path models/swatchrono_ae_s7/AE-SWAT-CLEAN-l5-cf3.0.h5 \
   --attack pgd_mse --goal evasion \
   --selection attack --max-targets 2048 --seed 42 \
-  --instance-threshold-percentile 0.95 --detection-window 3 --instance-score mean_mse \
+  --instance-threshold 0.1307833252882421 --detection-window 20 --instance-score mean_mse \
   --score mean_mse \
   --epsilon 0.10 --alpha 0.02 --iterations 30 --random-start \
   --output-dir outputs/adv/AE_pgd_evasion --save-series delta
@@ -100,7 +97,7 @@ python main_adversarial.py \
 defaults to `0`, the alignment of `main_train.py` (`X[i-h:i] -> X[i]`); pass `1` only for
 models trained with the original repository (`X[i-h:i] -> X[i+1]`). θ and `w` are the
 `best_theta` / `best_window` stored in the model `.json` by `main_train.py`
-(`main_eval.py` still uses the original shuffled split and does not reproduce them).
+(`legacy/main_eval.py` still uses the original shuffled split and does not reproduce them).
 
 ## Full benchmark + aggregation
 

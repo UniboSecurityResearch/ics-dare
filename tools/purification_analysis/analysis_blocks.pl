@@ -8,7 +8,7 @@
 # vs t* = 5, 20, 50), the control that re-thresholds the undefended scores offline
 # (theta, w alone), and the exact tests (sign-flip on blocks, McNemar per detector).
 #
-# Usage:   perl purification_analysis/analysis_blocks.pl PHASE2_DIR OUT_DIR > OUT_DIR/summary.txt
+# Usage:   perl tools/purification_analysis/analysis_blocks.pl PHASE2_DIR OUT_DIR > OUT_DIR/summary.txt
 #   PHASE2_DIR  outputs/purification/phase2 (or an extracted archive of it)
 #   OUT_DIR     existing directory; writes matrice_attacchi.csv, controllo_theta_w.csv,
 #               test_esatti.csv (names kept from the thesis analysis, in Italian);
@@ -52,7 +52,7 @@ sub crit {
   }
   return \%out;
 }
-# episodio come in purification_per_target.py: almeno un target segnalato nella maggioranza delle estrazioni
+# episodio come in tools/purification_per_target.py: almeno un target segnalato nella maggioranza delle estrazioni
 sub ep { my($p,$key)=@_; my $b=blocks_of($p->{targets}); my $r=$p->{$key}; return [map { my $bl=$_; (grep { $r->[$_]>0.5 } @$bl)?1:0 } @$b]; }
 sub count { my($c,$th)=@_; return scalar grep { $th<$_ } @$c; }
 

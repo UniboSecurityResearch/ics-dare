@@ -106,7 +106,7 @@ def main() -> None:
     else:
         print(
             "instance detector:  NONE -> attack-success/detection metrics are DISABLED. "
-            "Pass --instance-threshold (from main_eval.py) or "
+            "Pass --instance-threshold (best_theta from the model .json) or "
             "--instance-threshold-percentile to enable the ESORICS scalar detector."
         )
 

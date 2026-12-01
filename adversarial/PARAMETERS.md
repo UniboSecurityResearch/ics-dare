@@ -55,8 +55,8 @@ detector/attack semantics.
 | `--thresholds` (`None`) | Per-feature squared-error threshold vector (`.npy/.csv/.json`). Loss only, for `pgd_margin`/`pgd_cw`. |
 | `--threshold-percentile` (`None`) | Estimate the **per-feature** thresholds from benign training errors (`0.995` or `99.5`). Loss only, not the detector. |
 | `--reference-max-targets` (`10000`) | Max benign training targets used for threshold/KL estimation. |
-| `--detection-window` (`1`) | Consecutive window `w` of the detector (`cached_detect`). Pass the `window` tuned with θ by `main_eval.py`. |
-| `--instance-threshold` (`None`) | **Scalar θ** printed by `main_eval.py` (preferred). Takes precedence over the percentile; if both are given, they are compared with a warning. |
+| `--detection-window` (`1`) | Consecutive window `w` of the detector (`cached_detect`). Pass `best_window` from the model `.json` (tuned with θ by `main_train.py`). |
+| `--instance-threshold` (`None`) | **Scalar θ**: `best_theta` from the model `.json` written by `main_train.py` (preferred). Takes precedence over the percentile; if both are given, they are compared with a warning. |
 | `--instance-threshold-percentile` (`None`) | Recompute θ = `quantile(val_instance_errors, p)` on `main_train.py`'s chronological validation split (`0.95` or `95`). |
 | `--instance-threshold-ref` (`validation`) | `validation` (faithful to `main_train.py`) or `training` (legacy, training sample). |
 | `--instance-score` (`mean_mse`) | Per-instance aggregation for the decision and for θ: `mean_mse` (repo) or `max_mse`. |
@@ -65,7 +65,7 @@ detector/attack semantics.
 
 | Flag | Description |
 |---|---|
-| `--sanity-check` | Reproduce the `main_eval.py` detector, print θ and the benign/attack detection rates on the whole series, then **exit**. Run before benchmarking. Requires `--instance-threshold[-percentile]`. |
+| `--sanity-check` | Reproduce the stored detector (`main_train.py`), print θ and the benign/attack detection rates on the whole series, then **exit**. Run before benchmarking. Requires `--instance-threshold[-percentile]`. |
 | `--sanity-tolerance` (`0.05`) | Relative tolerance for the divergence warning between `--instance-threshold` and the reproduced θ. |
 
 ## CW-style attack

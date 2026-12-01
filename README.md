@@ -19,18 +19,15 @@ and diffusion-based and other purification methods.
 | Purification (DiffPure and others) and its attacks | `main_purification.py` | [`purification/`](purification/README.md) |
 | Cluster scripts (Slurm + Apptainer) | — | [`slurm/`](slurm/README.md) |
 
-Other scripts in the root: `retune_thresholds.py` (threshold/window on a wider grid, also
-the reproduction check of a trained detector), `per_attack_detection.py` (detection of
-each labelled attack), `sweep_analysis.py` (tables of the evasion sweep),
-`model_search_summary.py` (table of the trained detectors, for the hyperparameter search),
-`main_train_diffusion.py` / `main_train_purifier.py` (models used by the purifiers),
-`purification_report.py` / `purification_per_target.py` (tables of the purification
-experiments), `main_data_cleaning.py` (the Kolmogorov-Smirnov test behind the `*-CLEAN`
-datasets).
+Analysis scripts (threshold re-tuning and reproduction check, per-attack detection, tables
+of the sweep, of the hyperparameter search and of the purification experiments) are in
+[`tools/`](tools/README.md) and run as `python3 -m tools.<script>`. `main_train_diffusion.py`
+and `main_train_purifier.py` train the models used by the purifiers; `main_data_cleaning.py`
+is the Kolmogorov-Smirnov test behind the `*-CLEAN` datasets.
 
-`main_eval.py` and `main_model_tuning.py` are the original repository's scripts. They
-still use the original shuffled validation split and do **not** reproduce the thresholds
-stored by `main_train.py`; they are kept for reference only.
+The original repository's `main_eval.py` and `main_model_tuning.py` are in
+[`legacy/`](legacy/README.md): they use a shuffled validation split and do **not**
+reproduce the thresholds stored by `main_train.py`.
 
 ## How a detector decides
 
@@ -96,7 +93,7 @@ python3 main_train.py AE SWAT-CLEAN --run_name my_ae --seed 7 \
     --detect_params_windows 1 3 5 10 20 30
 
 # 2. check that a stored detector is reproduced on this machine ("reproduces stored: YES")
-python3 retune_thresholds.py models/swatchrono_ae_s7
+python3 -m tools.retune_thresholds models/swatchrono_ae_s7
 
 # 3. attack it (theta and window from the model's .json): adversarial/README.md
 python3 main_adversarial.py --dataset SWAT-CLEAN --model-type AE \

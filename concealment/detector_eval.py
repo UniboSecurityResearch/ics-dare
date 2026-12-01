@@ -1,7 +1,7 @@
 """Detector evaluation for concealment experiments (reuses the adversarial package).
 
 The victim detector is used ONLY here, to measure whether concealment evades it. theta
-is either the value printed by main_eval.py (--instance-threshold) or reproduced on the
+is either best_theta from the model .json (--instance-threshold) or reproduced on the
 validation split; the consecutive window replicates each model's cached_detect.
 """
 

@@ -45,7 +45,7 @@ def parse_args(argv=None) -> argparse.Namespace:
 
     d = p.add_argument_group("victim detector (evaluation only)")
     d.add_argument("--instance-threshold", type=float, default=None,
-                   help="Scalar theta from main_eval.py (preferred).")
+                   help="Scalar theta: best_theta from the model .json (preferred).")
     d.add_argument("--instance-threshold-percentile", type=float, default=None,
                    help="Reproduce theta on the validation split (0.95 or 95).")
     d.add_argument("--detection-window", type=int, default=1)

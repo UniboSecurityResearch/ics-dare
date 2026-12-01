@@ -86,7 +86,7 @@ the test file with the same metric and FPR cap), and is reported on the final pa
 | `tests/` | analytic tests of the processes (DiffPure App. B.5) and gradient checks |
 | `../main_train_diffusion.py` | training of the noise predictor |
 | `../main_purification.py` | `calibrate` / `attack` entrypoint |
-| `../purification_report.py` | tables from the outputs |
+| `../tools/purification_report.py` | tables from the outputs |
 | `per_attack.py` | detection of whole attacks without an attacker (`per-attack`) |
 | `purifiers.py` | the other purification methods (smooth, quantize, score, bounded, magnet, defensegan, stageimpute) |
 | `window_models.py` | window autoencoder / VAE for MagNet and Defense-GAN (plain TF, weights in `.npz`) |
@@ -94,7 +94,7 @@ the test file with the same metric and FPR cap), and is reported on the final pa
 | `../main_train_purifier.py` | training of the MagNet / Defense-GAN window models |
 | `../slurm/purification.sbatch` | generic cluster worker (one task line per array element) |
 | `../slurm/purification_phase*.sh`, `../slurm/purification_followup.sh` | launchers of each phase (`--plan`, queue, `--report`) |
-| `../purification_analysis/` | read-only Perl analysis of the phase-2 records (p-values, per-block matrix, theta-alone control, follow-up tables; Perl core modules only; usage in each header) |
+| `../tools/purification_analysis/` | read-only Perl analysis of the phase-2 records (p-values, per-block matrix, theta-alone control, follow-up tables; Perl core modules only; usage in each header) |
 
 ## Checks built into the code
 
@@ -269,7 +269,7 @@ the mean score by inflating a few windows while the share flagged stayed flat), 
 forward noise of `t*` rescaled to the input, no denoiser), `per_target.json` in every
 attack folder (targets, E, per-target detection rates, scores of the scored
 timesteps clean and attacked, which of them were modifiable) and
-`purification_per_target.py` (decision geometry, per-block results, 95% bootstrap
+`tools/purification_per_target.py` (decision geometry, per-block results, 95% bootstrap
 intervals over blocks, paired differences between arms).
 Target geometry (found with the phase-2 `p0` records). A row is flagged only if all
 `w` scores of its centred window exceed `theta`, so a block of `L` target rows can have

@@ -3,7 +3,7 @@
 This module owns everything about the *decision* (never the attack loss):
   * per-feature threshold vectors used only as differentiable losses
     (`resolve_thresholds`, `resolve_kl_reference`);
-  * the scalar instance-level threshold theta reproduced from main_eval.py's
+  * the scalar instance-level threshold theta reproduced from main_train.py's
     validation split (`reproduce_validation_theta`, `resolve_instance_threshold`);
   * the consecutive-window detector `cached_detect`, reproduced per model
     (`repo_cached_detect`), applied on the whole series then restricted to targets
@@ -99,7 +99,7 @@ def resolve_thresholds(
 
 
 # ---------------------------------------------------------------------------
-# Scalar instance-level theta reproduced from main_eval.py
+# Scalar instance-level theta reproduced from main_train.py
 # ---------------------------------------------------------------------------
 
 
@@ -142,10 +142,10 @@ def reproduce_validation_theta(
 ) -> Tuple[float, np.ndarray]:
     """Recompute theta as main_train.py does, on the same benign validation part of
     the training file (chronological since commit bb59dd4; the original repository's
-    main_eval.py used a shuffled split, which for the models trained here would put
+    legacy/main_eval.py used a shuffled split, which for the models trained here would put
     ~80% of TRAINING rows into "validation" and give a lower theta).
 
-    Reproduces (main_train.py, retune_thresholds.py, purification/calibration.py):
+    Reproduces (main_train.py, tools/retune_thresholds.py, purification/calibration.py):
       * AE / point models:
           _, Xval, _, _ = train_test_split(Xfull, Xfull, test_size=0.2,
                                            random_state=42, shuffle=False)
@@ -211,9 +211,9 @@ def resolve_instance_threshold(
     """Resolve the scalar instance-level threshold theta of the ESORICS detector.
 
     Returns (theta, source, percentile_fraction). Priority:
-      1. --instance-threshold: the value PRINTED by main_eval.py (preferred).
+      1. --instance-threshold: best_theta from the model .json (preferred).
       2. --instance-threshold-percentile with --instance-threshold-ref validation:
-         theta recomputed on the exact main_eval.py validation split.
+         theta recomputed on the exact main_train.py validation split.
       3. ...with --instance-threshold-ref training: legacy training-sample estimate.
     When both a CLI value and a percentile are supplied, the two thetas are compared
     and a relative divergence beyond --sanity-tolerance is reported.
@@ -257,7 +257,7 @@ def resolve_instance_threshold(
             print(
                 f"Estimated instance theta = {reproduced_theta:.8f} at percentile "
                 f"{percentile_fraction:.5f} ({args.instance_score}) from {len(scores)} "
-                f"TRAINING instances. NOTE: does not reproduce main_eval.py; pass "
+                f"TRAINING instances. NOTE: does not reproduce main_train.py; pass "
                 f"--instance-threshold-ref validation for the faithful value."
             )
 

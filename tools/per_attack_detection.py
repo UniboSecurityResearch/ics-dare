@@ -14,7 +14,7 @@ and, per model, the number of benign false-alarm runs.
 Output: one CSV per model in --out-dir plus a printed summary.
 
 Run from the repository root:
-  python3 per_attack_detection.py --out-dir outputs/per_attack models/swatclean_cnn ...
+  python3 -m tools.per_attack_detection --out-dir outputs/per_attack models/swatclean_cnn ...
 """
 import argparse
 import glob
