@@ -176,6 +176,7 @@ echo "$CFG"
 echo "calibrations: $NC; array B: $NB tasks; array A: $NA tasks. Blocks (array task indices):"
 sed 's/^/  /' "$PR"
 if [[ "$MODE" == "--plan" ]]; then echo "plan only, nothing queued; task files in $TD"; exit 0; fi
+if [[ ! -f "$DIFF/weights.npz" ]]; then echo "ERROR: $DIFF not trained (phase 1)"; exit 1; fi
 
 echo "follow-up, commit $(git rev-parse --short HEAD), $(date -Is); $CFG" >> "$P2/commit.txt"
 sub() { local id; id=$(sbatch --parsable "$@"); echo "${id%%;*}"; }

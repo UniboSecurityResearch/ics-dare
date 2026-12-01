@@ -50,4 +50,7 @@ def check(paths) -> int:
 
 
 if __name__ == "__main__":
+    if not sys.argv[1:] or sys.argv[1] in ("-h", "--help"):
+        print(__doc__)
+        sys.exit(0 if sys.argv[1:] else 2)
     sys.exit(check(sys.argv[1:]))

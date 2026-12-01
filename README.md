@@ -40,11 +40,12 @@ main_adversarial.py      gradient attacks            -> adversarial/
 main_concealment.py      concealment attacks (Erba et al.) -> concealment/
 main_purification.py     purification and its attacks -> purification/
 main_train_diffusion.py, main_train_purifier.py   models used by the purifiers
-main_data_cleaning.py    the Kolmogorov-Smirnov test behind the *-CLEAN datasets
+main_data_cleaning.py    SWaT only: prints the Kolmogorov-Smirnov statistic of each feature
+                         (training vs test), the analysis behind SWAT-CLEAN; no options
 data_loader.py, utils.py, metrics.py   shared library modules
 splits.py                tuning and final parts of a test file
 attack_table.py          the dataset's attacks: rows, documented number, manipulated
-                         features (data/<DATASET>/attacks.json)
+                         features (data/*/attacks*.json; TEP: from the manipulation name)
 detector/                the six detectors and their decision rule
 attribution/             attribution methods (Fung et al. NDSS 2024, ported to TF2)
 evaluation/              IPAL-style evaluation (ipal_evaluate, ported): point, scenario
@@ -60,22 +61,24 @@ outputs/, plots/, npys/  working folders written by the scripts (not tracked)
 
 | Part | Entry point | Package / docs |
 |---|---|---|
-| Detectors: AE, CNN, DNN, GRU, LSTM, LIN | `main_train.py` | `detector/`, `data_loader.py`, `utils.py`, `metrics.py`, `splits.py` |
+| Detectors: AE, CNN, DNN, GRU, LSTM, LIN (and ID, the identity: output = input, a sanity baseline) | `main_train.py` | `detector/`, `data_loader.py`, `utils.py`, `metrics.py`, `splits.py` |
 | Evaluation of detectors (IPAL metrics) | `python3 -m tools.evaluate_detectors` | [`evaluation/`](evaluation/README.md) |
-| The dataset's attacks and their manipulated features | `attack_table.py` | `data/{SWAT,WADI,BATADAL}/attacks.json`, [`data/README.md`](data/README.md) |
+| The dataset's attacks and their manipulated features | `attack_table.py` | `data/{SWAT,WADI,BATADAL,HAI}/attacks.json`, `data/BATADAL/attacks_2.json`, [`data/README.md`](data/README.md) |
 | Attribution (MSE, saliency, SmoothGrad, IG, EG, LEMNA, SHAP) | `main_attribution.py` | [`attribution/`](attribution/README.md) |
 | Gradient attacks (FGSM, PGD variants, CorrShift) | `main_adversarial.py` | [`adversarial/`](adversarial/README.md) |
 | Concealment attacks (replay, attacker autoencoder) | `main_concealment.py` | [`concealment/`](concealment/README.md) |
 | Purification (DiffPure and others) and its attacks | `main_purification.py` | [`purification/`](purification/README.md) |
+| Analysis scripts | `python3 -m tools.<script>` | [`tools/`](tools/README.md) |
+| Cluster scripts (Slurm + Apptainer) | — | [`slurm/`](slurm/README.md) |
 
 The IPAL metrics (attacks detected, time to detection, separate false alarms, eTaPR,
 affiliation, ...) are computed by every stage: `tools.evaluate_detectors` on clean data,
 `main_adversarial.py` and `main_concealment.py` before and after each attack
 (`ipal_metrics.json`, `ipal_before_*` / `ipal_after_*` columns), `main_purification.py
-calibrate` for every defense and `evaluate --full-final` under concealment attacks. Attack
-numbers are the documented ones everywhere (`attack_table.py`).
-| Analysis scripts | `python3 -m tools.<script>` | [`tools/`](tools/README.md) |
-| Cluster scripts (Slurm + Apptainer) | — | [`slurm/`](slurm/README.md) |
+calibrate` for every defense and `evaluate --full-final` under concealment attacks. They
+are computed on the final part of the test file, or on the whole file for TEP and
+BATADAL-2 (`splits.evaluation_part`). Attack numbers are the documented ones everywhere
+(`attack_table.py`).
 
 The original repository's `main_eval.py` and `main_model_tuning.py` are in
 [`legacy/`](legacy/README.md): they use a shuffled validation split and do **not**
@@ -88,8 +91,10 @@ score of a row is the mean squared error over the standardised features. A row i
 when all `w` scores of the window centred on it exceed `theta`, a percentile of the
 scores on the validation part of the training file (`detector/detector.py`,
 `detection_rule`). `main_train.py` chooses percentile and `w` on the first 30% of the test
-file (F1, FPR at most 0.05) and reports on the other 70% (`splits.py`; on SWaT the final
-part starts at row 134 975). Training/validation splits are chronological.
+file (the last 30% on BATADAL, whose first rows have no attack) with the metric of
+`--detect_params_metrics` and, if given, an FPR cap (`--detect_params_max_fpr`; the
+reference detectors used F1 and 0.05), and reports on the other 70% (`splits.py`; on SWaT
+the final part starts at row 134 975). Training/validation splits are chronological.
 
 ## Installation
 
@@ -110,11 +115,14 @@ python3 -m venv venv && source venv/bin/activate
 pip install tensorflow scikit-learn pandas scipy matplotlib h5py pytest
 ```
 
+Optional: `pip install pyyaml` for the YAML configurations of `main_concealment.py
+--config`, `pip install shap` for the SHAP attribution.
+
 Run every command **from the repository root** (relative paths `data/`, `models/`). The
 tests need no data and no trained model:
 
 ```sh
-python3 -m pytest                                  # tests/ (seconds)
+python3 -m pytest                                  # tests/ (a few seconds)
 python -m purification.tests.test_schedule         # and the other five purification tests
 python -m purification.tests.test_defended
 python -m purification.tests.test_purifiers
@@ -134,16 +142,17 @@ who distributes it, how to obtain it and how to prepare it.
 | WADI | water distribution | request to iTrust (same form) | `WADI`, `WADI-CLEAN` |
 | BATADAL | water distribution (simulated) | included (`cd data && tar -xvf BATADAL.tar.gz`): Erba et al.'s 15-minute re-simulation | `BATADAL`, `BATADAL-2`, `BATADAL-2-WB` |
 | HAI 21.03 | boiler, turbine, water treatment + HIL | public, `python3 data/HAI/prepare_HAI.py` | `HAI` |
-| TEP | chemical process (simulated), 286 manipulations with known target | public, `python3 data/TEP/prepare_TEP.py` | `TEP`, `TEP:<manipulation>` |
+| TEP | chemical process (simulated), 286 manipulations with known target | public, `python3 data/TEP/prepare_TEP.py train`, then `download` and `extract` (`data/TEP/README.md`) | `TEP`, `TEP:<manipulation>` |
 
 The attacks of every test file, with their rows, documented numbers and manipulated
 features, are in `data/*/attacks*.json` (`attack_table.py`; checked against the labels
 by `tests/test_attack_table.py` and `tests/test_datasets.py`); the corrected SWaT and
 WADI attack intervals are documented in `swat-corrections.md` and `wadi-corrections.md`.
 
-`SWAT-CLEAN` and `WADI-CLEAN` are the same files without the features whose
-distribution differs between training and test (Kolmogorov-Smirnov test); pass these
-names as the dataset.
+`SWAT-CLEAN` and `WADI-CLEAN` are the same files with fewer features: the ones whose
+distribution differs between training and test (Kolmogorov-Smirnov test) and, for SWaT,
+also P202, P401, P404, P502, P601 and P603 are left out (34 of 51 SWaT features; the lists
+are in `data_loader.py`). Pass these names as the dataset.
 
 ## Trained models
 
@@ -215,7 +224,21 @@ The attribution methods (`attribution/`):
       year =         {2024},
     }
 
-Licence: MIT (`LICENSE`, from the original repository); third-party code and data and
+The other works the code implements, ports or ships, to cite when the corresponding part
+is used:
+
+| Part | Work |
+|---|---|
+| concealment attacks (`concealment/`, `purification/concealment_eval.py`) | Erba, Taormina, Galelli, Pogliani, Carminati, Zanero, Tippenhauer, *Constrained Concealment Attacks against Reconstruction-based Anomaly Detectors in Industrial Control Systems*, ACSAC 2020, doi 10.1145/3427228.3427660; Erba, Tippenhauer, *White-Box Concealment Attacks Against Anomaly Detectors for Cyber-Physical Systems*, DIMVA 2023, doi 10.1007/978-3-031-35504-2_6 |
+| CorrShift attack (`adversarial/attacks/corrshift_feva.py`) | Ghosh, Meshram, Karch, Haas, Zhang, Singh, *FEVA-ICS: Benchmarking Adversarial Robustness of Machine Learning-based Intrusion Detection Systems in Industrial Control Systems*, CPSS 2026, doi 10.1145/3775042.3807884 |
+| diffusion purification (`purification/`) | Nie, Guo, Huang, Xiao, Vahdat, Anandkumar, *Diffusion Models for Adversarial Purification*, ICML 2022, arXiv 2205.07460; Lee, Kim, *Robust Evaluation of Diffusion-Based Adversarial Purification*, ICCV 2023, doi 10.1109/ICCV51070.2023.00019 |
+| BATADAL data | Taormina et al., *The Battle of the Attack Detection Algorithms*, J. Water Resour. Plann. Manage. 2018, doi 10.1061/(ASCE)WR.1943-5452.0000969, in the re-simulation of Erba et al. 2020 (above) |
+| HAI | Shin, Lee, Yun, Min, *Two ICS Security Datasets and Anomaly Detection Contest on the HIL-Based Augmented ICS Testbed*, CSET 2021, doi 10.1145/3474718.3474719 |
+| TEP manipulations | Fung, Zeng, Bauer, *Dataset of Manipulations on the Tennessee Eastman Process*, KiltHub, doi 10.1184/R1/23805552 (with the NDSS 2024 paper above) |
+| time-aware metrics (`evaluation/`) | the references in [`evaluation/README.md`](evaluation/README.md) |
+
+Licence: MIT (`LICENSE`, from the original repository); files adapted from Apache-2.0
+sources keep their header (text in `LICENSE-APACHE-2.0`); third-party code and data and
 their licences are listed in `NOTICE`; `CITATION.cff` has the citation metadata.
 
 Works that use SWaT or WADI must credit "iTrust, Centre for Research in Cyber Security,

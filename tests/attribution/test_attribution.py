@@ -206,7 +206,9 @@ def test_main_attribution_end_to_end(tmp_path, monkeypatch):
     table = [attack_table.Attack(id=1, doc=(1,), start=100, end=140, targets=("MV101",),
                                  manipulations=({"feature": "MV101", "pattern": "cons", "magnitude": 3.0},)),
              attack_table.Attack(id=3, doc=(3,), start=250, end=280, targets=("FIT101",),
-                                 manipulations=({"feature": "FIT101", "pattern": "cons", "magnitude": 2.0},))]
+                                 manipulations=({"feature": "FIT101", "pattern": "cons", "magnitude": 2.0},)),
+             # like HAI attacks on points that are not recorded: no ground truth, not explained
+             attack_table.Attack(id=5, doc=(5,), start=320, end=330, attack_points=("P2_SCO",))]
     model = mean_forecaster()
     monkeypatch.setattr(common, "load_detector",
                         lambda d: (model, "CNN", H, {"best_theta": 1.5, "best_window": 1}, "CNN-TOY"))
@@ -229,6 +231,8 @@ def test_main_attribution_end_to_end(tmp_path, monkeypatch):
     assert {r["attack"] for r in real} == {"1"} and real[0]["delay"] == "0"
     config = json.load(open(out / "config.json"))
     assert config["missed"] == {"ideal": [], "real": [3]}
+    assert config["no_ground_truth"] == [5] and "5" not in {r["attack"] for r in ranks}
+    assert config["ensemble"] == ["MSE", "SM", "LEMNA"]  # Fung et al.'s average, all three requested
     with np.load(out / "scores_ideal.npz") as z:
         assert z["MSE/1"].shape == (10, 4) and z["rows/1"].tolist() == list(range(100, 110))
     summary = list(csv.DictReader(open(out / "summary.csv")))
@@ -243,3 +247,14 @@ def test_main_attribution_end_to_end(tmp_path, monkeypatch):
                                   "--series", str(tmp_path / "changed_rows.npz")]) == 0
     config = json.load(open(out2 / "config.json"))
     assert 1 in config["missed"]["real"]  # the attack is no longer detected
+    assert config["ensemble"] == []
+
+    # the default ensemble keeps the requested ones among MSE, SM, LEMNA (two or more)
+    out3 = tmp_path / "attr3"
+    assert main_attribution.main(["--model-dir", "models/toy", "--methods", "MSE", "SM", "--samples", "3",
+                                  "--out", str(out3), "--timing", "ideal"]) == 0
+    assert json.load(open(out3 / "config.json"))["ensemble"] == ["MSE", "SM"]
+    out4 = tmp_path / "attr4"
+    assert main_attribution.main(["--model-dir", "models/toy", "--methods", "IG", "--samples", "2",
+                                  "--out", str(out4), "--timing", "ideal"]) == 0
+    assert json.load(open(out4 / "config.json"))["ensemble"] == []

@@ -68,8 +68,10 @@ def parse_args(argv=None):
     ap.add_argument("--lemna-solver", choices=["fung", "exact"], default="fung",
                     help="fung: the computation of Fung et al.'s code (reproduces the paper; in practice the "
                          "input values, attribution/README.md); exact: the same L1 problem solved to convergence")
-    ap.add_argument("--ensemble", nargs="*", default=["MSE", "SM", "LEMNA"],
-                    help="methods averaged into the 'ensemble' ranking (all must be in --methods)")
+    ap.add_argument("--ensemble", nargs="*", default=None,
+                    help="methods averaged into the 'ensemble' ranking (all must be in --methods); default: "
+                         "those of MSE SM LEMNA (Fung et al.'s average) that are in --methods, if at least two; "
+                         "--ensemble with no name: none"),
     ap.add_argument("--series", default=None,
                     help="explain an attacked series instead of the clean test file: changed_rows.npz "
                          "(main_adversarial.py --save-series changed) or a .npz with rows / x_adv "
@@ -131,6 +133,10 @@ def select_attacks(args, n_rows):
 def main(argv=None) -> int:
     args = parse_args(argv)
     from purification.common import git_state, load_data, load_detector
+    if args.ensemble is None:
+        args.ensemble = [m for m in ("MSE", "SM", "LEMNA") if m in args.methods]
+        if len(args.ensemble) < 2:
+            args.ensemble = []
     missing = [m for m in args.ensemble if m not in args.methods]
     if missing:
         raise SystemExit(f"--ensemble {missing} not in --methods")
@@ -161,6 +167,10 @@ def main(argv=None) -> int:
     print(f"{name}: {model_type}, input window {explainer.length} rows; {len(attacks)} attacks, "
           f"methods {' '.join(args.methods)}, timing {' '.join(args.timing)}, series {series_name}", flush=True)
 
+    no_truth = [a.id for a in attacks if not a.manipulated]
+    if no_truth:  # e.g. HAI attacks on points that are not recorded: nothing to rank
+        print(f"attacks without a recorded manipulated feature, not explained: {no_truth}")
+        attacks = [a for a in attacks if a.manipulated]
     rank_rows, missed = [], {t: [] for t in args.timing}
     for timing in args.timing:
         saved = {}
@@ -214,7 +224,7 @@ def main(argv=None) -> int:
     write_csv(out / "summary.csv", summary)
     config = dict(vars(args), model=name, model_type=model_type, history=history,
                   theta=params.get("best_theta"), window=params.get("best_window"), series_name=series_name,
-                  input_window=explainer.length, missed=missed, n_attacks=len(attacks),
+                  input_window=explainer.length, missed=missed, n_attacks=len(attacks), no_ground_truth=no_truth,
                   runtime_seconds=time.time() - started, git=git_state())
     with open(out / "config.json", "w") as fd:
         json.dump(config, fd, indent=1, default=str)

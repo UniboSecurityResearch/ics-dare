@@ -1,11 +1,25 @@
 #!/usr/bin/env python3
 """Entrypoint for the modular adversarial-attack suite.
 
-Run from the repository root (so `data_loader`, `models/`, `data/` resolve):
+Run from the repository root (so `data_loader`, `models/`, `data/` resolve). The
+example below needs a BATADAL autoencoder and models/BATADAL_scaler.pkl, which are not
+in the repository; create them first:
+
+    cd data && tar -xvf BATADAL.tar.gz && cd ..
+    python3 main_train.py AE BATADAL --ae_model_params_cf 2.0
+
+main_train.py saves models/results/AE-BATADAL-l5-cf2.0.h5 and .json (default
+--run_name results) and writes the scaler. Take theta and the window from that .json
+(best_theta, best_window): 0.95 and 3 below are example values; if the .json differs,
+pass --instance-threshold <best_theta> --detection-window <best_window> instead.
 
     python main_adversarial.py --dataset BATADAL --model-type AE \
         --model-path models/results/AE-BATADAL-l5-cf2.0.h5 \
         --instance-threshold-percentile 0.95 --detection-window 3 --sanity-check
+
+Sequence models (CNN/DNN/GRU/LSTM) also need --history, the hist<h> of the model name;
+LIN needs --history 1. Workflow: adversarial/README.md; every flag:
+adversarial/PARAMETERS.md; attack semantics: adversarial/ATTACKS.md.
 
 The heavy lifting lives in the `adversarial` package; this file only orchestrates:
 parse args -> build context -> (sanity check | run selected attacks) -> aggregate.

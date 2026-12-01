@@ -38,6 +38,11 @@ LOOKAHEAD=outputs/purification/phase1_v2/denoiser_check/check.json
 CONTEXT=128
 STEPS=10
 MODE="${1:-queue}"
+# The evaluations were written to $P3/<run>/erba/ before `main_purification.py erba` became
+# `evaluate`: stop rather than recompute them or count them twice in the report.
+if compgen -G "$P3/*/erba" > /dev/null; then
+    echo "ERROR: $P3 has old erba/ folders; rename each <run>/erba to <run>/eval (mv) and run again"; exit 1
+fi
 
 if [[ "$MODE" == "--report" ]]; then
     python3 -m tools.purification_report "$P3" | tee "$P3/report.txt"

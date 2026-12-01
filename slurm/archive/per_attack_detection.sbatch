@@ -29,7 +29,7 @@ mkdir -p "$OUT"
     --env "TF_FORCE_GPU_ALLOW_GROWTH=true" \
     --env "PYTHONUNBUFFERED=1" \
     "$REPO/sip.sif" \
-    python3 -u per_attack_detection.py --out-dir "$OUT" \
+    python3 -u -m tools.per_attack_detection --out-dir "$OUT" \
         models/swatclean_ae models/swatclean_cnn models/swatclean_dnn \
         models/swatclean_gru models/swatclean_lstm \
     2>&1 | tee "$OUT/summary.txt"

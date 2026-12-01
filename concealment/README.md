@@ -71,6 +71,15 @@ The controllable subset C is selected with `--controlled-features` (names or ind
 
 Single configuration:
 
+The BATADAL examples need a BATADAL detector and its scaler, which are not in the
+repository; create them once (this writes `models/results/AE-BATADAL-l5-cf2.0.h5`, its
+`.json` with `best_theta` and `best_window`, and `models/BATADAL_scaler.pkl`):
+
+```sh
+cd data && tar -xvf BATADAL.tar.gz && cd ..
+python3 main_train.py AE BATADAL --ae_model_params_cf 2.0
+```
+
 ```bash
 python main_concealment.py \
   --dataset BATADAL --model-type AE --model-path models/results/AE-BATADAL-l5-cf2.0.h5 \
@@ -108,7 +117,7 @@ fully constrained — reusing the same test set, anomalous targets, feature mask
 Attacker autoencoder architecture is fully configurable (`--ae-hidden` or
 `--ae-layers`/`--ae-compression`/`--ae-latent`, `--ae-activation`, `--ae-lr`,
 `--ae-batch-size`, `--ae-epochs`, `--ae-patience`, `--ae-val-split`, `--ae-loss`,
-`--ae-device`) or via a YAML/JSON `--config`:
+`--ae-device`) or via a JSON or YAML `--config` (YAML needs `pip install pyyaml`):
 
 ```yaml
 attack:

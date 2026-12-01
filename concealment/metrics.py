@@ -30,8 +30,10 @@ class IpalSetup:
     part of the test file), the attack id of every row (attack_table.row_ids) and a cache
     for the metrics of the clean series, the same for every configuration."""
 
-    def __init__(self, dataset: str, ids: np.ndarray, part: str = "final") -> None:
-        self.dataset, self.ids, self.part = dataset, np.asarray(ids), part
+    def __init__(self, dataset: str, ids: np.ndarray, part: Optional[str] = None) -> None:
+        import splits
+        self.dataset, self.ids = dataset, np.asarray(ids)
+        self.part = part or splits.evaluation_part(dataset)  # final, or all for TEP and BATADAL-2
         self.clean: Optional[Dict[str, Any]] = None
 
     def metrics(self, full) -> Dict[str, Any]:

@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Entrypoint for the concealment / evasion attack suite (run from the repo root).
 
+(The BATADAL detector of the examples is created by
+``python3 main_train.py AE BATADAL --ae_model_params_cf 2.0`` after unpacking
+data/BATADAL.tar.gz; see concealment/README.md.)
+
 Examples
 --------
 Sanity: reproduce the detector and run one unconstrained autoencoder attack:

@@ -458,7 +458,7 @@ def run_evaluate(args) -> int:
                    attacks_detected=float(np.mean([p["detected"] for p in rows])))
         if "ipal" in res:  # mean and std over the draws of every IPAL summary metric
             for key in res["ipal"][0]:
-                values = [r[key] for r in res["ipal"] if r.get(key) is not None]
+                values = [r[key] for r in res["ipal"] if r.get(key) is not None and np.isfinite(r[key])]
                 out[f"ipal_{key}"] = float(np.mean(values)) if values else None
                 out[f"ipal_{key}_std"] = float(np.std(values)) if values else None
         return out

@@ -20,9 +20,15 @@ manipulations of Fung et al. a table built from the name of the manipulation
                  ics-anomaly-attribution, Apache-2.0), get_attack_indices
   manipulations  feature, pattern ('cons' constant, 'line' ramp) and magnitude (in
                  standard deviations) of each manipulated feature, from the same work
-                 (get_attack_sds): the ground truth of attribution/. BATADAL: IPAL's
-                 attack points in this repository's column names, no pattern/magnitude
+                 (get_attack_sds): the ground truth of attribution/. BATADAL and HAI:
+                 IPAL's attack points that are columns of the data, no pattern or
+                 magnitude; TEP: from the name of the manipulation
+  note           a remark (merged documented attacks, HAI points not recorded, ...)
+  time           HAI only: the time column of the first and last row of the attack
   ipal           IPAL's own interval(s) of the attack (its timestamps, inclusive)
+
+The HAI table also has, at the top level, ``files``: the rows of each recording in the
+concatenated test file (data/HAI/prepare_HAI.py).
 
 ``row_ids`` turns a table into one attack id per row and checks it against the labels,
 so that an attack has the same number everywhere (evaluation, attribution, purification).

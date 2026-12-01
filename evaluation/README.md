@@ -71,7 +71,8 @@ python3 -m evaluation outputs/evaluation/swatchrono_ae_s7/final.ipal.gz \
 Conventions of the files written here (`adapters.py`): `timestamp` is the row of the test
 file (one row per second on SWaT and WADI, every 15 minutes on this repository's
 BATADAL); attack ids are the documented attack numbers of `attack_table.py` (SWaT, WADI,
-BATADAL: the same ids as IPAL's own attack files), or 1, 2, … over the whole test file
+BATADAL, HAI: the same ids as IPAL's own attack files; TEP: 1, the one manipulation of
+the file), or 1, 2, … over the whole test file
 for a dataset without a table, so an attack has the same id in the tuning and in the
 final part; `malicious` is the attack id or `false`; attack ends
 are inclusive, as in IPAL. The files hold only `id`, `timestamp`, `malicious` and `ids`,
@@ -82,7 +83,7 @@ never a reading of the plant, so they can be shared without the dataset's restri
 | Stage | Command | Output |
 |---|---|---|
 | detectors, clean data | `python3 -m tools.evaluate_detectors` | `outputs/evaluation/<model>/<part>.{ipal.gz,attacks.json,metrics.json}`, `summary_<part>.csv` |
-| gradient attacks | `main_adversarial.py` | `<run>/<attack>/<goal>/ipal_metrics.json` (final part, clean and attacked series); `ipal_before_*`, `ipal_after_*` in `summary.csv` |
+| gradient attacks | `main_adversarial.py` | `<run>/<attack>/<goal>/ipal_metrics.json` (the part of `splits.evaluation_part`: the final part, the whole file for TEP and BATADAL-2; clean and attacked series); `ipal_before_*`, `ipal_after_*` in `summary.csv` |
 | concealment attacks | `main_concealment.py` | `<config>/ipal_metrics.json`; `ipal_before_*`, `ipal_after_*` in `comparison.csv` |
 | purification, clean data | `main_purification.py calibrate` | `final_draws_ipal` in each calibration record; `final_scenarios`, `final_ttd`, `final_fpa`, `final_etaf1` in `summary.csv` |
 | purification, concealment attacks | `main_purification.py evaluate --full-final` | `ipal_*` (mean and std over the draws) per attack in `summary.json`; columns of `table_concealment.csv` |
@@ -105,14 +106,19 @@ of the part (the detector's decision exists there too).
 
 ## How it was checked
 
-- `tests/evaluation/test_*.py` from `test_alarms.py` to `test_tapr.py` are ipal_evaluate's
-  own metric tests (imports changed only).
+- `test_alarms.py`, `test_basic_metrics.py`, `test_data.py`, `test_jaccard.py`,
+  `test_matthew_corr_coeff.py`, `test_nab_score.py`, `test_scenarios.py` and
+  `test_tapr.py` in `tests/evaluation/` are ipal_evaluate's own metric tests (imports
+  changed only).
 - `tests/evaluation/test_ipal_snapshot.py` compares `python3 -m evaluation` with
   ipal_evaluate's reference output on its test file 2. The other three reference files
   (450 000 rows each, too large for this repository) were compared once, in December 2026:
   49 metrics each, no difference.
 - `tests/evaluation/test_adapters.py` and `test_evaluate_detectors.py` check the
   conversion from arrays and that the written files give back the same metrics.
+- `tests/evaluation/test_hooks.py` checks that the IPAL metrics written by the
+  adversarial, concealment and purification code equal `evaluate_part` on the same
+  decisions.
 
 Run them with `python3 -m pytest tests/evaluation`.
 

@@ -5,7 +5,8 @@ Use --selection attack --max-targets 0 to retain all attack-labelled targets.
 No structured perturbation: this is the original masked signal-space PGD,
 restricted to the cells that feed the loss on E (see e_mask).
 Loss remains a point-score surrogate; metrics use the full temporal detector.
-Both full checkpoints are saved even when --save-series is none/delta.
+Both checkpoints are saved as best_*_changed_rows.npz; the full series
+(best_*_scaled.npy) only with --save-series full.
 Use a separate output directory for each experiment: filenames are reused.
 """
 from dataclasses import replace
@@ -145,7 +146,7 @@ def run_protocol(attack, ctx, goal):
                 save_checkpoint(run_dir, key, candidate)
         with (run_dir / "checkpoint_metrics.json").open("w") as handle:
             json.dump(best, handle, indent=2)
-        print(f"[pgd_mse] restart={restart} iteration={iteration} {phase} loss={loss:.8f} "
+        print(f"[{attack.name}] restart={restart} iteration={iteration} {phase} loss={loss:.8f} "
               f"evasions={stats['evasions']}/{stats['eligible_targets']} "
               f"ASR={stats['asr']:.4f} DR={stats['detection_rate']:.4f}", flush=True)
 

@@ -12,6 +12,9 @@ Layout (mirrors the detector/ package):
   evaluation.py      evaluate_series, save_run, run_sanity_check
   build.py           build_context (assembles everything from CLI args)
   cli.py             parse_args
+  constants.py       model families (point, sequence, one-step)
+  protocol_metrics.py  metrics of the eligible-set protocol
+  sequence_protocol.py the eligible-set protocol (--eligible-protocol)
 
 Run it with `python main_adversarial.py ...` from the repository root.
 """

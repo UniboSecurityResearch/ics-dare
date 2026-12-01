@@ -42,7 +42,10 @@ def parse_args() -> argparse.Namespace:
         "--history",
         type=int,
         default=None,
-        help="History length for CNN/GRU/LSTM; ignored for AE/DNN.",
+        help=(
+            "History length h used in training. Required for CNN/DNN/GRU/LSTM: the hist<h> "
+            "of the model name (the 'history' of its .json); 1 for LIN; ignored for AE."
+        ),
     )
     io.add_argument(
         "--target-offset",
@@ -173,8 +176,8 @@ def parse_args() -> argparse.Namespace:
         "--protect-actuators",
         action="store_true",
         help=(
-            "Never modify actuator features (pumps, motorised valves, UV units: names "
-            "matching P###, MV###, UV###, or STATUS_* for BATADAL). Sensors stay modifiable."
+            "Never modify actuator features (adversarial.targets.actuator_indices: SWaT P###, "
+            "MV###, UV###; BATADAL STATUS_*; WADI *_STATUS; TEP '... (MV)'). Sensors stay modifiable."
         ),
     )
     budget.add_argument("--alpha", type=float, default=0.01, help="PGD step size.")
@@ -433,11 +436,13 @@ def parse_args() -> argparse.Namespace:
 
     protocol = parser.add_argument_group("PGD eligible-set evaluation")
     protocol.add_argument("--eligible-protocol", action="store_true",
-                          help="pgd_mse evasion: fixed clean E, iteration metrics, dual checkpoints.")
+                          help="evasion with one white-box attack: fixed clean E, iteration metrics, "
+                               "dual checkpoints (adversarial/sequence_protocol.py).")
     protocol.add_argument("--restarts", type=int, default=1,
                           help="Independent initializations with seed + restart; E stays fixed.")
     protocol.add_argument("--return-point", choices=["best_loss", "best_asr"], default="best_asr",
-                          help="Returned series in eligible protocol; both full checkpoints are always saved.")
+                          help="Returned series in eligible protocol; both checkpoints are saved, as "
+                               "best_*_changed_rows.npz (and the full best_*_scaled.npy with --save-series full).")
     args = parser.parse_args()
     if args.eligible_protocol:
         if args.goal != "evasion":

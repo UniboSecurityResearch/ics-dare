@@ -8,14 +8,18 @@ rows and names, never a reading of a plant) are tracked.
 
 | Dataset | Process | Access | Where | Licence / terms | Size | Prepare | Names in the code |
 |---|---|---|---|---|---|---|---|
-| SWaT (A1, Dec 2015) | water treatment, 6 stages | **request** (iTrust form, see below) | iTrust, SUTD | iTrust terms of usage: no redistribution | – | `SWAT/README.md` | `SWAT`, `SWAT-CLEAN` |
-| WADI (A1, Oct 2017) | water distribution | **request** (same form) | iTrust, SUTD | iTrust terms of usage | – | `WADI/README.md` | `WADI`, `WADI-CLEAN` |
-| BATADAL (Erba et al.'s 15-minute re-simulation) | water distribution (C-Town, EPANET) | included: `BATADAL.tar.gz` | this repository (from the original code) | see below | 7 MB | `tar -xvf BATADAL.tar.gz` | `BATADAL` (attacks 1-7), `BATADAL-2` (8-14), `BATADAL-2-WB` (8-14 concealed) |
+| SWaT (A1, Dec 2015) | water treatment, 6 stages | **request** (iTrust form, see below) | iTrust, SUTD | iTrust terms of usage: no redistribution | – | `cd data/SWAT`, then `SWAT/README.md` | `SWAT`, `SWAT-CLEAN` |
+| WADI (A1, Oct 2017) | water distribution | **request** (same form) | iTrust, SUTD | iTrust terms of usage | – | `cd data/WADI`, then `WADI/README.md` | `WADI`, `WADI-CLEAN` |
+| BATADAL (Erba et al.'s 15-minute re-simulation) | water distribution (C-Town, EPANET) | included: `BATADAL.tar.gz` | this repository (from the original code) | see below | 7 MB | `cd data && tar -xvf BATADAL.tar.gz` | `BATADAL` (attacks 1-7), `BATADAL-2` (8-14), `BATADAL-2-WB` (8-14 concealed) |
 | HAI 21.03 | boiler, turbine, water treatment + HIL simulator | **open download** | [github.com/icsdataset/hai](https://github.com/icsdataset/hai) | public; cite Shin et al. (see `HAI/README.md`) | 190 MB (gzip) | `python3 data/HAI/prepare_HAI.py` | `HAI` |
-| TEP manipulations (Fung et al.) | chemical process (Tennessee Eastman) | **open download** | [KiltHub, doi 10.1184/R1/23805552](https://doi.org/10.1184/R1/23805552) and [pwwl/ics-anomaly-attribution](https://github.com/pwwl/ics-anomaly-attribution) | CC BY 4.0 (manipulations); Apache-2.0 repository (training file) | 7 GB archive, 24 GB extracted + 83 MB | `python3 data/TEP/prepare_TEP.py` | `TEP`, `TEP:<manipulation>` |
+| TEP manipulations (Fung et al.) | chemical process (Tennessee Eastman) | **open download** | [KiltHub, doi 10.1184/R1/23805552](https://doi.org/10.1184/R1/23805552) and [pwwl/ics-anomaly-attribution](https://github.com/pwwl/ics-anomaly-attribution) | CC BY 4.0 (manipulations); Apache-2.0 repository (training file) | 7 GB archive, 24 GB extracted + 83 MB | `python3 data/TEP/prepare_TEP.py train`, then `download` and `extract` (`TEP/README.md`) | `TEP`, `TEP:<manipulation>` |
 
-Run every preparation command from the repository root; each one checks the files it
-reads (hashes, or the labels against the attack table) and says what to do next.
+`prepare_HAI.py` and `prepare_TEP.py` run from the repository root and check what they
+download (hashes) and the labels against the attack table. The SWaT and WADI scripts
+(inherited from the original code) run from their own folder: `hash_*.py` checks the
+downloaded files, `process_*.py` writes the training and test files;
+`python3 -m pytest tests/test_attack_table.py` then checks the attack tables against the
+labels the scripts write.
 
 ## SWaT and WADI: how to request them
 
@@ -52,6 +56,9 @@ built from the name of the manipulation):
 | `start`, `end` | rows of the test file, end exclusive: exactly the labels written by `process_SWaT.py` / `process_WADI.py` (corrected times: `../swat-corrections.md`, `../wadi-corrections.md`) | this repository |
 | `description`, `attack_points`, `ipal` | description, manipulated components and IPAL's own interval | [ipal_datasets](https://github.com/ipal-ids/ipal_datasets) (commit `2fae854`, MIT) |
 | `targets`, `manipulations` | attacked features and, per manipulated feature, pattern (`cons` constant, `line` ramp) and magnitude in standard deviations: the ground truth of `attribution/` | [ics-anomaly-attribution](https://github.com/pwwl/ics-anomaly-attribution) (commit `91e6947`, Apache-2.0), `utils/attack_utils.py` |
+| `note` | a remark on the attack (merged documented attacks, IPAL's WADI 9 date, HAI points not recorded) | this repository |
+| `time` (HAI only) | `time` column of the first and last row of the attack | the HAI files |
+| `files` (HAI only, top level) | rows of each of the five test files in `HAI_test.csv` | `HAI/prepare_HAI.py` |
 
 BATADAL: the files of `BATADAL.tar.gz` are not the original hourly BATADAL but its
 15-minute re-simulation by Erba et al. (ACSAC 2020,
@@ -72,12 +79,13 @@ corrected ones.
 
 ## BATADAL
 
-For the BATADAL dataset, the smallest dataset and the one used in the demo, we have provided a tar file at `BATADAL.tar.gz`.
-Simply unpack this file with:
+The smallest dataset, provided as `BATADAL.tar.gz` (inherited from the original
+repository). Unpack it from this folder:
 ```sh
-tar -xvf BATADAL.tar.gz
+cd data && tar -xvf BATADAL.tar.gz
 ```
 
-This dataset was collected from: https://www.batadal.net/data.html  
-We would like to thank and credit the authors of the dataset and its corresponding paper:
+These files are Erba et al.'s 15-minute re-simulation of the BATADAL data (see above and
+`NOTICE`); the original hourly data are at https://www.batadal.net/data.html. We thank and
+credit the authors of the dataset and its paper:
   - Riccardo Taormina and Stefano Galelli and Nils Ole Tippenhauer and Elad Salomons and Avi Ostfeld and Demetrios G. Eliades and Mohsen Aghashahi and Raanju Sundararajan and Mohsen Pourahmadi and M. Katherine Banks and B. M. Brentan and Enrique Campbell and G. Lima and D. Manzi and D. Ayala-Cabrera and M. Herrera and I. Montalvo and J. Izquierdo and E. Luvizotto and Sarin E. Chandy and Amin Rasekh and Zachary A. Barker and Bruce Campbell and M. Ehsan Shafiee and Marcio Giacomoni and Nikolaos Gatsis and Ahmad Taha and Ahmed A. Abokifa and Kelsey Haddad and Cynthia S. Lo and Pratim Biswas and M. Fayzul K. Pasha and Bijay Kc and Saravanakumar Lakshmanan Somasundaram and Mashor Housh and Ziv Ohar; "The Battle Of The Attack Detection Algorithms: Disclosing Cyber Attacks On Water Distribution Networks." Journal of Water Resources Planning and Management, 144 (8), August 2018.

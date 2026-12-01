@@ -1,34 +1,43 @@
 #!/usr/bin/env python3
 """Diffusion-based adversarial purification (DiffPure) for the ICS detectors.
 
-Two sub-commands, run from the repository root:
+Five sub-commands, run from the repository root (`<command> --help` lists the options):
 
-  calibrate  For each diffusion timestep t*, purify every instance window, re-choose
-             the threshold and window of the DEFENDED detector with main_train.py's
-             own procedure, and score it on the final part of the test file over
-             several independent purification draws. t* = 0 (no defense) must
-             reproduce the values stored in the model .json, otherwise the command
-             exits with code 3 and nothing downstream is trusted.
+  calibrate   purify, re-choose theta and window of the defended detector, score the final part
+  attack      PGD + EOT against a defense written by calibrate (purification/attack.py)
+  per-attack  detection of whole final-split attacks without an attacker (purification/per_attack.py)
+  conceal     black-box concealment of the final-split attacks (Erba et al.)
+  evaluate    a defense against no attack / concealed series / white-box concealment
 
-  attack     PGD + EOT against the defended detector (purification/attack.py): full
-             gradients through the whole purification, a surrogate process, BPDA, or a
-             defense-blind attacker; evasion or false alarm. It changes past readings
-             too (a worst case, not realisable per Erba et al. RICSS 2024).
+calibrate: for each level (t* for DiffPure) every instance window is purified, the
+threshold and window of the DEFENDED detector are re-chosen with main_train.py's own
+procedure, and the detector is scored on the final part of the test file over several
+independent purification draws. Writes <tag>.json, defense_<tag>.json per level and
+summary.csv. Level 0 (no defense) must reproduce the values stored in the model .json,
+otherwise the command exits with code 3 and nothing downstream is trusted.
 
-  conceal    black-box concealment of the final-split attacks (replay, autoencoder; the
-             attacks of Erba et al.), purification/concealment_eval.py
-  evaluate   a defense against no attack / a concealed series / the white-box concealment
-             attack of Erba & Tippenhauer (DIMVA 2023), purification/concealment_eval.py
+attack: full gradients through the whole purification, a surrogate process, BPDA or a
+defense-blind attacker; evasion or false alarm. It changes past readings too (a worst
+case, not realisable per Erba et al. RICSS 2024). conceal (replay, attacker autoencoder)
+and evaluate --whitebox (Erba & Tippenhauer, DIMVA 2023) change only the current
+readings of the controlled PLCs (both in purification/concealment_eval.py).
 
-  per-attack detection of whole attacks without an attacker.
+attack, per-attack and evaluate take the purifier, the window geometry (context,
+look-ahead) and the defended theta and window from the defense_*.json (--defense); their
+--diffusion, --steps, --sampler, --context, --lookahead and --target-offset are not used.
 
 Purifiers (calibrate --purifier): diffpure (default), smooth, quantize, score, bounded,
 magnet, defensegan, stageimpute (purification/purifiers.py); variants: --observed raw (A),
---keep-actuators (B).
+--keep-actuators (B). --lookahead defaults to 0 (causal purifier); pass the report of
+purification/check_denoiser.py to use the look-ahead it chose.
 
     python3 main_purification.py calibrate --dataset SWAT-CLEAN \
         --model-dir models/swatchrono_ae_s7 --diffusion models/diffusion_swat \
+        --lookahead outputs/purification/denoiser_check/check.json \
         --t-star 0 20 50 100 150 200 300 --steps 10 --out outputs/purification/ae_s7/calib
+
+The whole sequence, from training the diffusion model to the evaluation:
+purification/README.md, "From a fresh checkout".
 """
 
 from __future__ import annotations
@@ -62,7 +71,8 @@ def add_common(ap):
     ap.add_argument("--sampler", choices=["ddpm", "ddim", "noise"], default="ddpm",
                     help="noise = ablation: forward noise of t* only, no denoiser")
     ap.add_argument("--context", type=int, default=128,
-                    help="minimum purified window length (default: the diffusion training window)")
+                    help="minimum purified window length (default 128, the window main_train_diffusion.py "
+                         "trains on by default)")
     ap.add_argument("--lookahead", default="0",
                     help="purifier look-ahead d in rows, or a check.json written by "
                          "purification/check_denoiser.py (its chosen_lookahead)")
@@ -75,7 +85,7 @@ def add_common(ap):
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    cal = sub.add_parser("calibrate")
+    cal = sub.add_parser("calibrate", help="purify, re-choose theta and window, score on the final split")
     add_common(cal)
     cal.add_argument("--purifier", choices=list(PURIFIER_KINDS), default="diffpure",
                      help="purification method (purification.purifiers); diffpure = phase 1-2")
@@ -106,11 +116,11 @@ def parse_args(argv=None):
                           "search; percentile: the undefended detector's percentile and window, theta = "
                           "that quantile of the DEFENDED validation scores; stored: the undefended "
                           "detector's theta and window as they are (no calibration at all)")
-    att = sub.add_parser("attack")
+    att = sub.add_parser("attack", help="PGD + EOT against a defended detector (a defense_*.json)")
     add_common(att)
     from purification.attack import add_attack_args
     add_attack_args(att)
-    per = sub.add_parser("per-attack")
+    per = sub.add_parser("per-attack", help="detection of every whole attack of the final split, no attacker")
     add_common(per)
     from purification.per_attack import add_per_attack_args
     add_per_attack_args(per)
@@ -259,9 +269,9 @@ def calibrate(args) -> int:
         agg = lambda rows, k: (float(np.mean([r[k] for r in rows])), float(np.std([r[k] for r in rows])))
 
         def ipal_mean(key):
-            """Mean over the draws; None if undefined in every draw (e.g. no attack
-            detected: no time to detection)."""
-            values = [r[key] for r in ipal_draws if r.get(key) is not None]
+            """Mean over the draws where the metric is defined (a draw without any
+            detected attack has no time to detection); None if it is defined in none."""
+            values = [r[key] for r in ipal_draws if r.get(key) is not None and np.isfinite(r[key])]
             return float(np.mean(values)) if values else None
 
         record["final_draws"] = draws
@@ -308,8 +318,24 @@ def calibrate(args) -> int:
     return status
 
 
+# Options of add_common that attack, per-attack and evaluate do not use: they read the
+# purifier, context, look-ahead and offset from the --defense file.
+DEFENSE_FILE_OPTIONS = ("diffusion", "steps", "sampler", "context", "lookahead", "target_offset")
+
+
+def warn_ignored(args) -> None:
+    if args.cmd not in ("attack", "per-attack", "evaluate"):
+        return
+    probe = parse_args(["calibrate", "--model-dir", "x", "--out", "x"])  # the defaults of add_common
+    changed = [k for k in DEFENSE_FILE_OPTIONS if hasattr(args, k) and getattr(args, k) != getattr(probe, k)]
+    if changed:
+        print(f"WARNING: {args.cmd} takes {', '.join('--' + k.replace('_', '-') for k in changed)} from the "
+              f"--defense file; the values given here are ignored", flush=True)
+
+
 def main() -> int:
     args = parse_args()
+    warn_ignored(args)
     if args.cmd == "calibrate":
         return calibrate(args)
     if args.cmd == "per-attack":

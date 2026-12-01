@@ -33,10 +33,13 @@ Dataset name `HAI`. Features: every column except `time` and the labels `attack`
 ```sh
 bash setup_run_name.sh hai_cnn_s7
 python3 main_train.py CNN HAI --run_name hai_cnn_s7 --seed 7 \
+    --cnn_model_params_layers 3 --cnn_model_params_history 100 --cnn_model_params_units 128 \
     --detect_params_metrics F1 --detect_params_max_fpr 0.05
 ```
 
-(the hyperparameters of the SWaT detectors are a starting point, not tuned for HAI).
+(the architecture of the reference SWaT CNN, `CNN-SWAT-CLEAN-l3-hist100-kern3-units128`:
+a starting point, not tuned for HAI; without these options `main_train.py` uses its own
+defaults, see `--help`).
 
 Notes:
 * the training and test files are several recordings put one after the other: the rows

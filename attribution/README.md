@@ -72,6 +72,27 @@ feature, method), `summary.csv` (mean ranks, share ranked first and in the top 5
 `scores_<timing>.npz` (the per-feature scores of every explained row), `config.json`
 (settings, missed attacks).
 
+Options of `main_attribution.py` (all of `--help`):
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--model-dir` | required | folder of a trained detector (one `.json` and its `.h5`) |
+| `--dataset` | `SWAT-CLEAN` | any dataset with an attack table: `SWAT`, `SWAT-CLEAN`, `WADI`, `WADI-CLEAN`, `BATADAL`, `BATADAL-2`, `BATADAL-2-WB`, `HAI`, `TEP`, `TEP:<manipulation>` (`data/README.md`) |
+| `--methods` | `MSE SM SG IG EG LEMNA` | methods to run (`SHAP` needs `pip install shap`) |
+| `--attacks` | all | documented attack numbers to explain |
+| `--part` | `all` | explain only the attacks that start in `tune`, `final` or `all` of the test file; `all` includes the tuning part, where threshold and window were chosen |
+| `--timing` | `ideal real` | from the attack start, from the first alarm |
+| `--samples` | 150 | consecutive rows explained per attack (stopping at the attack end) |
+| `--ensemble` | those of `MSE SM LEMNA` in `--methods` | methods averaged into `ensemble`; `--ensemble` alone: none |
+| `--lemna-solver` | `fung` | `fung`: the computation of Fung et al.'s code; `exact`: the L1 problem to convergence (see LEMNA below) |
+| `--series` | – | an attacked series (below) |
+| `--out` | `outputs/attribution/<model>/<dataset>/<clean or series>` | output folder (`:` of `TEP:<m>` becomes `_`; a series gives `<its folder>_<its file name>`) |
+| `--save-full` | off | also save the attributions over the input window, `full_<method>/<attack id>` in `scores_<timing>.npz` |
+| `--batch`, `--seed` | 1024, 0 | gradient batch size; seed of the noise of SG, EG, LEMNA |
+
+Attacks whose manipulated features are not recorded in the data (HAI 4, 5, 16, 25, 38)
+are skipped and listed as `no_ground_truth` in `config.json`.
+
 ### Attribution under attack
 
 `--series` explains an attacked series instead of the clean test file: the
@@ -101,7 +122,7 @@ another feature; with a purified series, whether the defense gives the attributi
 * Fixed in passing: the original normalised SHAP scores with the SM scores in
   `real_detection_timing` / `ideal_detection_timing`, and printed the MSE and SM mean
   ranks under each other's name.
-* `LIME`, the counterfactual score generators and the TEP manipulations are not ported.
+* `LIME` and the counterfactual score generators are not ported.
 
 ## LEMNA: what it measures
 

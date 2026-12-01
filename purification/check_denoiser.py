@@ -3,7 +3,7 @@
 
 Run as a module from the repository root:
     python3 -m purification.check_denoiser --diffusion models/diffusion_swat_v1 \
-        --out outputs/purification/phase1_v2/denoiser_check.json
+        --out outputs/purification/phase1_v2/denoiser_check/check.json
 
 On benign VALIDATION rows of the training file (the rows the diffusion model did not
 train on, never test data), at the training window length L and noise levels

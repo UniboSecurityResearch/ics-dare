@@ -32,3 +32,10 @@ def test_test_rows_without_the_file(tmp_path, monkeypatch):
     assert splits.test_rows("SWAT-CLEAN") == 449919
     with pytest.raises(FileNotFoundError):
         splits.test_rows("WADI")
+
+
+def test_evaluation_part():
+    assert splits.evaluation_part("SWAT-CLEAN") == "final" and splits.evaluation_part("HAI") == "final"
+    assert splits.evaluation_part("BATADAL") == "final"
+    for ds in ("TEP", "TEP:cons_p2s_s1", "BATADAL-2", "BATADAL-2-WB"):
+        assert splits.evaluation_part(ds) == "all"

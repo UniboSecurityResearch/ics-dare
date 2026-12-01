@@ -4,9 +4,13 @@ main_train.py chooses threshold and window on the TUNING part of the test file a
 reports its metrics on the FINAL part (``utils.custom_train_test_split`` with
 ``test_size=0.7`` and no shuffling, i.e. scikit-learn's ``train_test_split``):
 
-* SWaT and WADI: tuning = the first ``n - ceil(0.7 n)`` rows, final = the rest;
+* every dataset but BATADAL (SWaT, WADI, HAI, TEP, BATADAL-2, ...): tuning = the first
+  ``n - ceil(0.7 n)`` rows, final = the rest;
 * BATADAL: the reverse (its first rows contain no attack), tuning = the last
   ``ceil((1 - 0.7) n)`` rows, final = the rows before them.
+
+``evaluation_part`` says on which part a detector is evaluated: the final part, or the
+whole file for the TEP files (their only attack is in the tuning part) and BATADAL-2.
 
 On SWaT (449 919 test rows) the final part starts at row 134 975. Every script that needs
 the border gets it from here instead of writing the number.
@@ -76,6 +80,19 @@ def bounds(dataset: str, n_rows: int, test_size: float = TEST_SIZE) -> Bounds:
         return Bounds(n - n_tune, n, 0, n - n_tune)
     n_final = int(math.ceil(test_size * n))
     return Bounds(0, n - n_final, n - n_final, n)
+
+
+# Test files whose attacks are not spread over the file: the TEP files have their only
+# attack in the tuning part (rows 10000-14000 of 96001); BATADAL-2 / BATADAL-2-WB are extra
+# test files for detectors tuned on BATADAL. They are evaluated on the whole file.
+WHOLE_FILE_DATASETS = ("TEP", "BATADAL-2", "BATADAL-2-WB")
+
+
+def evaluation_part(dataset: str) -> str:
+    """The part of the test file on which a detector is evaluated: "final" (the part not
+    used to choose threshold and window), or "all" for WHOLE_FILE_DATASETS and the TEP
+    manipulations."""
+    return "all" if dataset in WHOLE_FILE_DATASETS or dataset.startswith("TEP:") else "final"
 
 
 def final_start(dataset: str, n_rows: int, test_size: float = TEST_SIZE) -> int:

@@ -36,9 +36,10 @@ IPAL_HEADLINE = ["F1", "Detected-Scenarios-Percent", "Average-Time-to-Detection"
                  "eTaF1", "Affiliation-F1"]
 
 
-def ipal_part_metrics(ctx: AttackContext, full, part: str = "final") -> Dict[str, Any]:
+def ipal_part_metrics(ctx: AttackContext, full, part: Optional[str] = None) -> Dict[str, Any]:
     """Every IPAL metric (evaluation/) of the detector's decisions on one part of the test
-    file; ``full`` is a result of full_series_detection. Attack ids are the documented
+    file (default: splits.evaluation_part, the final part or, for TEP and BATADAL-2, the
+    whole file); ``full`` is a result of full_series_detection. Attack ids are the documented
     numbers of attack_table.py (labelled runs numbered 1, 2, ... if the table does not
     match the labels)."""
     first, _, window_full = full
@@ -49,6 +50,7 @@ def ipal_part_metrics(ctx: AttackContext, full, part: str = "final") -> Dict[str
         ids = attack_table.row_ids(ctx.args.dataset, infer_attack_labels(ctx.args.dataset, ctx.labels),
                                    strict=False)
         ctx._attack_ids = ids
+    part = part or splits.evaluation_part(ctx.args.dataset)
     metrics, _, _ = evaluate_part(flagged, ids, ctx.args.dataset, part, first, first + len(window_full))
     return metrics
 
@@ -231,7 +233,8 @@ def save_run(
             }
         )
 
-    # IPAL metrics of the whole final part (detected attacks, time to detection, separate
+    # IPAL metrics of the evaluation part (splits.evaluation_part: the final part, or the
+    # whole file for TEP and BATADAL-2): detected attacks, time to detection, separate
     # false alarms, time-aware F1), clean and attacked series: ipal_metrics.json; the
     # headline ones also in summary.csv as ipal_before_<metric> / ipal_after_<metric>.
     if full_after is not None and ctx.clean_full_detection is not None:
@@ -240,7 +243,8 @@ def save_run(
             before = ipal_part_metrics(ctx, ctx.clean_full_detection)
             ctx._ipal_clean = before
         after = ipal_part_metrics(ctx, full_after)
-        write_metrics(run_dir / "ipal_metrics.json", {"part": "final", "before": before, "after": after})
+        write_metrics(run_dir / "ipal_metrics.json",
+                      {"part": splits.evaluation_part(args.dataset), "before": before, "after": after})
         summary.update(ipal_summary(before, IPAL_HEADLINE, "ipal_before_"))
         summary.update(ipal_summary(after, IPAL_HEADLINE, "ipal_after_"))
 

@@ -4,7 +4,7 @@ control systems.
 
 The repository is distributed under the MIT licence of its origin (LICENSE,
 Copyright (c) 2022 pwwl). It contains or adapts the following third-party work, each
-under its own licence:
+under its own licence; the text of the Apache License 2.0 is in LICENSE-APACHE-2.0:
 
 * pwwl/ics-anomaly-detection (Fung, Srinarasi, Lucas, Phee, Bauer; ESORICS 2022):
   the origin of this repository, kept in its git history. Repository licence MIT; its
@@ -19,8 +19,10 @@ under its own licence:
   utils/attack_utils.py.
 
 * ipal_evaluate v1.3.2 (Wolsing et al.; RAID 2022), commit fd247ac, MIT:
-  evaluation/ (licence in evaluation/LICENSE-ipal_evaluate; changes in
-  evaluation/README.md).
+  evaluation/ and its tests and test files in tests/evaluation/ (test_alarms,
+  test_basic_metrics, test_data, test_jaccard, test_matthew_corr_coeff, test_nab_score,
+  test_scenarios, test_tapr and data/); licence in evaluation/LICENSE-ipal_evaluate,
+  changes in evaluation/README.md.
 
 * eTaPR 22.6.1 (Hwang et al.), MIT: evaluation/third_party/eTaPR_pkg/.
 
