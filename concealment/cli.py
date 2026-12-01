@@ -28,7 +28,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     g.add_argument("--model-dir", default=None,
                    help="Folder of a trained detector (models/<run>/): sets the model, its type and history, "
                         "theta, window and instance score from its .json (detector/store.py)")
-    g.add_argument("--model-type", default=None, choices=sorted(POINT_MODELS + SEQUENCE_MODELS + list(BASELINE_MODELS)),
+    g.add_argument("--model-type", default=None, choices=sorted(list(POINT_MODELS) + list(SEQUENCE_MODELS) + list(BASELINE_MODELS)),
                    help="required without --model-dir")
     g.add_argument("--model-path", default=None,
                    help="Victim detector (Keras .h5/SavedModel); required without --model-dir.")
