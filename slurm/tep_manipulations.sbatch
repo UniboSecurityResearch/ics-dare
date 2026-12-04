@@ -18,15 +18,22 @@
 # array size), so --array=0-19 splits the 286 manipulations over 20 jobs.
 #   sbatch --array=0-19 --export=ALL,MODELS="models/tep_*" slurm/tep_manipulations.sbatch
 #   sbatch --array=0-9 --export=ALL,MODELS=models/tep_cnn_s7,METHODS="MSE SM IG" slurm/tep_manipulations.sbatch
+# By default with Fung et al.'s protocol (attribution/EVALUATION.md): their detection rule, the early,
+# best-guess, practical and practical+25 timings, the deletion check with the attack-free twin (and the
+# cause/symptom metrics, on by default for TEP); OPTIONS replaces those options.
 # Results: outputs/evaluation/TEP_<manipulation>/<model>/all.*, outputs/attribution/<model>/TEP_<manipulation>/clean/;
-# afterwards: python3 -m tools.attribution_summary outputs/attribution --by model_type pattern magnitude
+# afterwards: python3 -m tools.attribution_report outputs/attribution (Fung et al.'s tables and tests)
 
+# SHAP needs the shap package, not in sip.sif: install it once next to the repository,
+#   apptainer exec sip.sif pip install --target .pylibs --no-deps shap slicer
+# (.pylibs is on PYTHONPATH below; without it the runs skip SHAP: config.json not_applicable)
 set -euo pipefail
 REPO="${REPO:-${SLURM_SUBMIT_DIR:-$PWD}}"
 cd "$REPO"
 MODELS="${MODELS:-models/tep_*}"
-METHODS="${METHODS:-MSE SM SG IG EG LEMNA}"
+METHODS="${METHODS:-MSE SM SG IG EG LEMNA LEMNA-FUNG SHAP SHATS CONDATTR FM STAGNN LOOKBACK LOOKBACK-ZR VALUE ZSCORE RANDOM}"
 SAMPLES="${SAMPLES:-150}"
+OPTIONS="${OPTIONS:---detection percentile --timing early best-guess practical practical+25 --lemna-rows 3 --deletion 10 --deletion-reference twin}"
 DIRS=()
 for D in $MODELS; do [[ -d "$D" ]] && DIRS+=("$D"); done
 if [[ ${#DIRS[@]} -eq 0 ]]; then echo "ERROR: no model folder matches $MODELS (train TEP detectors first: data/TEP/README.md)"; exit 1; fi
@@ -41,7 +48,7 @@ git rev-parse HEAD > "outputs/tep_manipulations_commit.txt"
 
 run() {
     /usr/bin/apptainer exec --nv --bind "$REPO:$REPO" --pwd "$REPO" \
-        --env "PYTHONPATH=$REPO" --env "CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0}" \
+        --env "PYTHONPATH=$REPO:$REPO/.pylibs" --env "CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0}" \
         --env "TF_FORCE_GPU_ALLOW_GROWTH=true" --env "PYTHONUNBUFFERED=1" \
         "$REPO/sip.sif" python3 -u "$@"
 }
@@ -52,6 +59,6 @@ for M in "${MINE[@]}"; do
         DEST="outputs/attribution/$(basename "$D")/TEP_$M/clean"
         mkdir -p "$DEST"
         run main_attribution.py --model-dir "$D" --dataset "TEP:$M" --methods $METHODS --samples "$SAMPLES" \
-            --out "$DEST" 2>&1 | tee "$DEST/log.txt"
+            $OPTIONS --out "$DEST" 2>&1 | tee "$DEST/log.txt"
     done
 done

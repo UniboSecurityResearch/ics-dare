@@ -9,6 +9,8 @@
              ISOLATIONFOREST), chosen by the model type
   evaluate   IPAL metrics of trained detectors on clean data (tools/evaluate_detectors.py)
   attribute  attribution of the alarms to the manipulated features (main_attribution.py)
+  attribution-report     Fung et al.'s tables and tests over attribution runs (tools/attribution_report.py)
+  attribution-synthetic  the synthetic attribution benchmark (tools/attribution_synthetic.py)
   attack     adversarial attacks, white and black box (main_adversarial.py)
   conceal    concealment attacks (main_concealment.py)
   purify     purification and attacks against it (main_purification.py <sub-command>)
@@ -34,6 +36,8 @@ SCRIPTS = {  # command -> (kind, target): a script of the repository root or a m
     "purify": ("script", "main_purification.py"),
     "bench": ("module", "icsdare.bench"),
     "results": ("module", "icsdare.results"),
+    "attribution-report": ("module", "tools.attribution_report"),
+    "attribution-synthetic": ("module", "tools.attribution_synthetic"),
 }
 
 

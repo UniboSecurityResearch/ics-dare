@@ -106,7 +106,7 @@ outputs/, plots/, npys/  working folders written by the scripts (not tracked)
 | IPAL baselines: MinMax, Histogram, SteadyTime, Autoregression, GeCo, Isolation Forest | `main_train_baseline.py` | [`baselines/`](baselines/README.md) |
 | Evaluation of detectors (IPAL metrics) | `python3 -m tools.evaluate_detectors` | [`evaluation/`](evaluation/README.md) |
 | The dataset's attacks and their manipulated features | `attack_table.py` | `data/{SWAT,WADI,BATADAL,HAI}/attacks.json`, `data/BATADAL/attacks_2.json`, [`data/README.md`](data/README.md) |
-| Attribution (MSE, saliency, SmoothGrad, IG, EG, LEMNA, SHAP) | `main_attribution.py` | [`attribution/`](attribution/README.md) |
+| Attribution (MSE, saliency, SmoothGrad, IG, EG, LEMNA, SHAP) and its evaluation protocol (Fung et al.'s timings, properties and synthetic benchmark; deletion and randomisation checks) | `main_attribution.py`, `tools/attribution_report.py` | [`attribution/`](attribution/README.md), [`EVALUATION.md`](attribution/EVALUATION.md) |
 | Gradient attacks (FGSM, PGD variants, CorrShift) | `main_adversarial.py` | [`adversarial/`](adversarial/README.md) |
 | Concealment attacks (replay, attacker autoencoder) | `main_concealment.py` | [`concealment/`](concealment/README.md) |
 | Purification (DiffPure and others) and its attacks | `main_purification.py` | [`purification/`](purification/README.md) |

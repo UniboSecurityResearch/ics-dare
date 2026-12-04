@@ -49,7 +49,7 @@ from sklearn.preprocessing import MinMaxScaler, StandardScaler
 from tensorflow.keras.models import load_model
 
 # Custom packages
-from detector import autoencoder, lstm, cnn, dnn, gru, identity, linear
+from detector import autoencoder, lstm, cnn, dnn, gru, identity, linear, stagnn, timevae
 from data_loader import load_train_data, load_test_data
 import metrics
 import utils
@@ -95,6 +95,10 @@ def train_forecast_model(model_type, config, Xtrain, Xval, Ytrain, Yval):
 
     if model_type == 'GRU':
         event_detector = gru.GatedRecurrentUnit(**model_params)
+    elif model_type == 'STAGNN':
+        event_detector = stagnn.STAGNN(**model_params)
+    elif model_type == 'TVAE':
+        event_detector = timevae.TemporalVAE(**model_params)
     elif model_type == 'LSTM':
         event_detector = lstm.LongShortTermMemory(**model_params)
     elif model_type == 'DNN':
@@ -127,6 +131,10 @@ def train_forecast_model_by_idxs(model_type, config, Xfull, train_idxs, val_idxs
 
     if model_type == 'GRU':
         event_detector = gru.GatedRecurrentUnit(**model_params)
+    elif model_type == 'STAGNN':
+        event_detector = stagnn.STAGNN(**model_params)
+    elif model_type == 'TVAE':
+        event_detector = timevae.TemporalVAE(**model_params)
     elif model_type == 'LSTM':
         event_detector = lstm.LongShortTermMemory(**model_params)
     elif model_type == 'DNN':
@@ -554,6 +562,10 @@ def load_saved_model(model_type, run_name, model_name):
         event_detector = autoencoder.AEED(**model_params)
     elif model_type == 'GRU':
         event_detector = gru.GatedRecurrentUnit(**model_params)
+    elif model_type == 'STAGNN':
+        event_detector = stagnn.STAGNN(**model_params)
+    elif model_type == 'TVAE':
+        event_detector = timevae.TemporalVAE(**model_params)
     elif model_type == 'CNN':
         event_detector = cnn.ConvNN(**model_params)
     elif model_type == 'DNN':

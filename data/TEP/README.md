@@ -40,6 +40,17 @@ Both parts are **public**, no request. Nothing of them is in this repository.
 
 The archive can be deleted after the extraction.
 
+## The attack-free twin
+
+The training file is the same simulation the manipulations restart from: every
+manipulation file is equal to `TEP_train.csv` up to row 10000, and after it differs only
+by what the manipulation did (directly and through the process). The training file row by
+row is therefore the **attack-free twin** of every manipulation run; the attribution
+benchmark uses it to tell the manipulated feature from the features that react to it
+(`attribution/EVALUATION.md`, `main_attribution.py --twin`). It also means the detectors
+were trained on the benign trajectory of the attacked rows; Fung et al. used the same
+setup.
+
 ## Manipulation names
 
 `<pattern>_<magnitude>_<location>`, e.g. `line_m2s_a3`:

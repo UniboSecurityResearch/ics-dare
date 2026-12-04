@@ -3,7 +3,7 @@
 
     python3 -m tools.attribution_summary outputs/attribution
     python3 -m tools.attribution_summary outputs/attribution --by pattern magnitude
-    python3 -m tools.attribution_summary outputs/attribution --by feature_type --timing real
+    python3 -m tools.attribution_summary outputs/attribution --by feature_type --timing practical
 
 Every ranks.csv under the given folders (outputs/attribution/<model>/<dataset>/<series>/)
 is read with three columns taken from its path: model, dataset, series. Writes in the
@@ -15,7 +15,8 @@ first folder:
                      and in the top 5 (rank_first)
 
 The default keys are model and dataset; useful others: series (clean vs attacked),
-pattern, magnitude, feature_type (sensor / actuator), multi, model_type (the
+pattern, magnitude, feature_type (sensor / continuous / categorical actuator), multi, stage,
+detected, model_type (the
 architecture, from the model name). On the TEP manipulations (dataset TEP_<name>),
 pattern and magnitude give Fung et al.'s tables by manipulation type and size.
 """
@@ -25,6 +26,8 @@ import glob
 import os
 import sys
 from collections import defaultdict
+
+from attribution.protocol import timing_arg
 
 RANK_KEYS = ("rank_first", "rank_mean", "rank_best", "rank_tavg")
 
@@ -75,7 +78,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("roots", nargs="+")
     ap.add_argument("--by", nargs="*", default=["model", "dataset"])
-    ap.add_argument("--timing", choices=["ideal", "real"], default=None, help="only this timing")
+    ap.add_argument("--timing", type=timing_arg, default=None,
+                    help="only this timing (early, best-guess, practical, practical+N)")
     ap.add_argument("--methods", nargs="*", default=None, help="only these methods")
     args = ap.parse_args(argv)
     rows = read_ranks(args.roots)
@@ -92,7 +96,7 @@ def main(argv=None):
     width = max(len(" ".join(str(r.get(k, "")) for k in args.by)) for r in summary)
     for r in summary:
         label = " ".join(str(r.get(k, "")) for k in args.by)
-        print(f"{r['timing']:>5} {r['method']:<9} {label:<{width}}  pairs {r['pairs']:>4}  rank first "
+        print(f"{r['timing']:>12} {r['method']:<14} {label:<{width}}  pairs {r['pairs']:>4}  rank first "
               f"{r['rank_first']:6.2f}  tavg {r['rank_tavg']:6.2f}  top1 {r['top1']:.2f}  top5 {r['top5']:.2f}")
     print(f"wrote {os.path.join(args.roots[0], 'all_ranks.csv')} and {name} ({len(rows)} rows)")
     return 0

@@ -229,7 +229,7 @@ def test_main_attribution_end_to_end(tmp_path, monkeypatch):
     import main_attribution
     import purification.common as common
 
-    cols = ["FIT101", "LIT101", "MV101", "P101"]
+    cols = ["FIT101", "LIT101", "MV101", "P201"]  # stages P1 and P2
     x_train = series(300, seed=7).astype(np.float64)
     x_test = series(400, seed=8).astype(np.float64)
     x_test[100:140, 2] = 4.0  # attack 1 on MV101
@@ -256,23 +256,32 @@ def test_main_attribution_end_to_end(tmp_path, monkeypatch):
     assert main_attribution.main(["--model-dir", "models/toy", "--methods", "MSE", "SM", "IG", "LEMNA",
                                   "--samples", "10", "--lemna-rows", "4", "--out", str(out), "--batch", "64"]) == 0
     ranks = list(csv.DictReader(open(out / "ranks.csv")))
-    ideal = {(r["attack"], r["method"]): r for r in ranks if r["timing"] == "ideal"}
-    assert ideal[("1", "MSE")]["rank_first"] == "1" and ideal[("1", "SM")]["rank_first"] == "1"
-    assert ideal[("3", "MSE")]["rank_first"] == "1" and ideal[("1", "MSE")]["feature_type"] == "actuator"
-    assert {r["method"] for r in ranks} == {"MSE", "SM", "IG", "LEMNA", "ensemble"}
-    real = [r for r in ranks if r["timing"] == "real"]
+    early = {(r["attack"], r["method"]): r for r in ranks if r["timing"] == "early"}
+    assert early[("1", "MSE")]["rank_first"] == "1" and early[("1", "SM")]["rank_first"] == "1"
+    assert early[("3", "MSE")]["rank_first"] == "1"
+    # MV101 is an actuator; continuous here (the toy training file is noise)
+    assert early[("1", "MSE")]["feature_type"] == "continuous actuator" and early[("3", "MSE")]["feature_type"] == "sensor"
+    assert early[("1", "MSE")]["stage"] == "P1" and early[("1", "MSE")]["stage_rank_first"] == "1"
+    assert early[("1", "MSE")]["detected"] == "True" and early[("3", "MSE")]["detected"] == "False"
+    assert float(early[("1", "MSE")]["magnitude_data"]) > 100  # 3 above a series of std 0.01
+    assert {r["method"] for r in ranks} == {"MSE", "SM", "IG", "LEMNA", "ensemble", "ensemble-b2.5"}
+    # best-guess: the input window (5 rows) starts at the attack start
+    assert {r["first_row"] for r in ranks if r["timing"] == "best-guess"} == {"105", "255"}
+    practical = [r for r in ranks if r["timing"] == "practical"]
     # attack 1 detected at its first row (error 2.25 > theta); attack 3 (error 1.0) missed
-    assert {r["attack"] for r in real} == {"1"} and real[0]["delay"] == "0"
+    assert {r["attack"] for r in practical} == {"1"} and practical[0]["delay"] == "0"
     config = json.load(open(out / "config.json"))
-    assert config["missed"] == {"ideal": [], "real": [3]}
+    assert config["missed"] == {"early": [], "best-guess": [], "practical": [3]}
+    assert config["detection_rule"]["theta"] == 1.5
     assert config["no_ground_truth"] == [5] and "5" not in {r["attack"] for r in ranks}
     assert config["ensemble"] == ["MSE", "SM", "LEMNA"]  # Fung et al.'s average, all three requested
-    with np.load(out / "scores_ideal.npz") as z:
+    with np.load(out / "scores_early.npz") as z:
         assert z["MSE/1"].shape == (10, 4) and z["rows/1"].tolist() == list(range(100, 110))
         assert z["LEMNA/1"].shape == (4, 4) and z["ensemble/1"].shape == (4, 4)  # --lemna-rows 4
     assert {r["samples"] for r in ranks if r["method"] == "LEMNA"} == {"4"}
     summary = list(csv.DictReader(open(out / "summary.csv")))
-    assert {(r["timing"], r["method"]) for r in summary} >= {("ideal", "MSE"), ("real", "SM")}
+    assert {(r["timing"], r["method"]) for r in summary} >= {("early", "MSE"), ("practical", "SM")}
+    assert float(summary[0]["avg_rank"]) == pytest.approx(0.25)  # rank 1 of 4 features
 
     # the same attack under a (fake) adversarial change: rows written back into the series
     np.savez(tmp_path / "changed_rows.npz", row_indices=np.arange(100, 140),
@@ -282,13 +291,13 @@ def test_main_attribution_end_to_end(tmp_path, monkeypatch):
                                   "--samples", "5", "--out", str(out2),
                                   "--series", str(tmp_path / "changed_rows.npz")]) == 0
     config = json.load(open(out2 / "config.json"))
-    assert 1 in config["missed"]["real"]  # the attack is no longer detected
+    assert 1 in config["missed"]["practical"]  # the attack is no longer detected
     assert config["ensemble"] == []
 
     # the default ensemble keeps the requested ones among MSE, SM, LEMNA (two or more)
     out3 = tmp_path / "attr3"
     assert main_attribution.main(["--model-dir", "models/toy", "--methods", "MSE", "SM", "--samples", "3",
-                                  "--out", str(out3), "--timing", "ideal"]) == 0
+                                  "--out", str(out3), "--timing", "ideal"]) == 0  # the old name of early
     assert json.load(open(out3 / "config.json"))["ensemble"] == ["MSE", "SM"]
     out4 = tmp_path / "attr4"
     assert main_attribution.main(["--model-dir", "models/toy", "--methods", "IG", "--samples", "2",

@@ -65,6 +65,41 @@ class StoredDetector:
         return "max_mse" if self.params.get("instance_score") == "max" else "mean_mse"
 
 
+def register_custom_layers() -> None:
+    """Register the Keras layers of the detectors that have their own (STA-GNN), so that
+    tf.keras.models.load_model can rebuild them from a .h5."""
+    import detector.stagnn  # noqa: F401  (registers stagnn>STAGNNCore)
+
+
+FOLDS_FILE = "folds.json"
+
+
+def resolve_cross_fit(model_dir: str, dataset: str) -> str:
+    """The model folder to use for ``dataset``. A cross-fitted family of supervised
+    detectors (main_train_classifier.py) is a folder with ``folds.json``, mapping each
+    test series (a TEP manipulation) to the fold that did not train on it; any other
+    folder is returned as it is. A fold folder given directly is refused for a series it
+    was trained on (its .json lists the held-out ones)."""
+    folds = os.path.join(model_dir, FOLDS_FILE)
+    name = dataset.split(":", 1)[1] if ":" in dataset else None
+    if os.path.exists(folds):
+        with open(folds) as fd:
+            mapping = json.load(fd)["test_fold"]
+        if dataset == "TEP":
+            name = "cons_p2s_s1"  # TEP_test.csv
+        if name not in mapping:
+            raise SystemExit(f"{model_dir}: no fold holds out {dataset} ({FOLDS_FILE})")
+        return os.path.join(model_dir, mapping[name])
+    jsons = [j for j in glob.glob(os.path.join(model_dir, "*.json"))
+             if not os.path.basename(j).startswith(("defense", "calib"))]
+    if len(jsons) == 1:
+        with open(jsons[0]) as fd:
+            heldout = json.load(fd).get("heldout")
+        if heldout is not None and (name or "cons_p2s_s1") not in heldout:
+            raise SystemExit(f"{model_dir} was trained on attacks of {dataset}: use the family folder")
+    return model_dir
+
+
 def read(model_dir: str) -> StoredDetector:
     jsons = sorted(glob.glob(os.path.join(model_dir, "*.json")))
     jsons = [j for j in jsons if not os.path.basename(j).startswith(("defense", "calib"))]

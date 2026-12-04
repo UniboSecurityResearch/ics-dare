@@ -84,6 +84,8 @@ def transform_to_window_data(dataset, target, history, target_size=1):
 
 # Generic data generator object for feeding data
 def reconstruction_errors_by_idxs(event_detector, Xfull, idxs, history, bs=4096):
+    if hasattr(event_detector, "errors_by_idxs"):  # a window that ends at the row (detector/timevae.py)
+        return event_detector.errors_by_idxs(Xfull, idxs)
     
     # Length of reconstruction errors is len(X) - history. Clipped from the front.
     full_errors = np.zeros((len(idxs), Xfull.shape[1]))
@@ -143,7 +145,7 @@ def get_argparser():
     
     parser.add_argument("model", 
         help="Type of model to use",
-        choices=['ID', 'LIN', 'AE', 'CNN', 'DNN', 'GRU', 'LSTM'],
+        choices=['ID', 'LIN', 'AE', 'CNN', 'DNN', 'GRU', 'LSTM', 'STAGNN', 'TVAE'],
         default='AE')
 
     parser.add_argument("dataset", 
@@ -204,6 +206,24 @@ def get_argparser():
         default="mae",
         choices=["mae", "mse"],
         help="GRU training loss. 'mse' matches the squared-error detection score.")
+
+    ### STA-GNN (Koistinen et al. 2026, detector/stagnn.py): the paper's values
+    parser.add_argument("--stagnn_model_params_history", default=6, type=int,
+        help="Window of the STA-GNN (rows before the predicted one)")
+    parser.add_argument("--stagnn_model_params_dim", default=128, type=int, help="Embedding dimension")
+    parser.add_argument("--stagnn_model_params_heads", default=4, type=int, help="Attention heads")
+    parser.add_argument("--stagnn_model_params_topk", default=6, type=int, help="Neighbours kept per node")
+    parser.add_argument("--stagnn_model_params_lr", default=1e-3, type=float, help="AdamW learning rate")
+    parser.add_argument("--stagnn_model_params_weight_decay", default=1e-4, type=float, help="AdamW weight decay")
+
+    ### CondAttr's temporal VAE (Mishra et al. 2026, detector/timevae.py): their values
+    parser.add_argument("--tvae_model_params_window", default=50, type=int,
+        help="Rows of the reconstructed window (the scored row is its last)")
+    parser.add_argument("--tvae_model_params_latent", default=8, type=int, help="Latent dimension")
+    parser.add_argument("--tvae_model_params_stride", default=50, type=int,
+        help="A training window every N rows (theirs: disjoint windows)")
+    parser.add_argument("--tvae_model_params_patience", default=20, type=int,
+        help="Early-stopping patience (epochs)")
 
     ### DNNs
     parser.add_argument("--dnn_model_params_units", 
@@ -320,6 +340,41 @@ def update_config_model(args, config, model_type, dataset_name):
             'model': lstm_model_params, 
             'name': f'{model_type}-{dataset_name}-l{args.lstm_model_params_layers}-'+
                     f'hist{args.lstm_model_params_history}-units{args.lstm_model_params_units}' 
+            })
+
+    elif model_type == 'STAGNN':
+
+        # Koistinen et al. 2026
+        stagnn_model_params = {
+            'history': args.stagnn_model_params_history,
+            'dim': args.stagnn_model_params_dim,
+            'heads': args.stagnn_model_params_heads,
+            'topk': args.stagnn_model_params_topk,
+            'lr': args.stagnn_model_params_lr,
+            'weight_decay': args.stagnn_model_params_weight_decay,
+            'verbose': 0,
+        }
+        config.update({
+            'model': stagnn_model_params,
+            'name': f'{model_type}-{dataset_name}-hist{args.stagnn_model_params_history}-'
+                    f'dim{args.stagnn_model_params_dim}-heads{args.stagnn_model_params_heads}-'
+                    f'top{args.stagnn_model_params_topk}'
+            })
+
+    elif model_type == 'TVAE':
+
+        # Mishra et al. 2026 (CondAttr)
+        tvae_model_params = {
+            'history': args.tvae_model_params_window - 1,
+            'latent': args.tvae_model_params_latent,
+            'stride': args.tvae_model_params_stride,
+            'patience': args.tvae_model_params_patience,
+            'verbose': 0,
+        }
+        config.update({
+            'model': tvae_model_params,
+            'name': f'{model_type}-{dataset_name}-win{args.tvae_model_params_window}-'
+                    f'lat{args.tvae_model_params_latent}-stride{args.tvae_model_params_stride}'
             })
 
     elif model_type == 'ID':

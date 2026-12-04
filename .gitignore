@@ -180,3 +180,7 @@ models.zip
 /Guida*
 /Piano*
 
+
+# Python packages installed next to the repository for the container (slurm/*.sbatch: shap)
+.pylibs/
+paper/

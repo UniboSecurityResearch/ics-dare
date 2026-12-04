@@ -56,8 +56,9 @@ def collect(out: str) -> List[Dict]:
         det = path.split(os.sep)[-2]
         for r in _rows(path):
             table.append(dict(stage="attribute", detector=det, item=r.get("method", ""), setting=r.get("timing", ""),
-                              threat_model="", pairs=r.get("pairs", ""), rank_first=r.get("rank_first", ""),
-                              rank_tavg=r.get("rank_tavg", ""), top1=r.get("top1", ""), top5=r.get("top5", "")))
+                              threat_model="", pairs=r.get("pairs", ""), avg_rank=r.get("avg_rank", ""),
+                              rank_first=r.get("rank_first", ""), rank_tavg=r.get("rank_tavg", ""),
+                              top1=r.get("top1", ""), top5=r.get("top5", ""), top10=r.get("top10", "")))
     for path in sorted(glob.glob(os.path.join(out, "purification", "*", "summary.json"))):
         with open(path) as fd:
             s = json.load(fd)

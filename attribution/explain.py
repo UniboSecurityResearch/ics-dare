@@ -9,9 +9,15 @@ the observed row x[t]:
 
   AE           input x[t]                 (one row)
   LIN          input x[t-1]               (one row)
-  CNN/DNN/GRU/LSTM  input x[t-h .. t-1]   (h rows)
+  CNN/DNN/GRU/LSTM/STAGNN  input x[t-h .. t-1]   (h rows)
 
-and its anomaly score is the mean squared error over the d features. As in Fung et al.
+and its anomaly score is the mean squared error over the d features. Two detectors read
+a window that ends at the scored row, x[t-h .. t] (h + 1 rows), and have no separate
+observed row: TVAE (CondAttr's VAE, detector/timevae.py) reconstructs the window, its
+per-feature error is the squared error averaged over the window rows and its score their
+mean; BILSTM (ShaTS's classifier, detector/bilstm.py) outputs the probability of an
+attack, its score, and has no per-feature error (MSE, LEMNA-FUNG and SHAP do not apply).
+For both, the attributions explain the detector's function of the window as it is. As in Fung et al.
 (NDSS 2024) the observed row is held fixed and the attribution is over the input window,
 an array (L, d) with L = 1 or h; ``aggregate`` sums its absolute values over time to get
 one value per feature. The methods:
@@ -30,6 +36,26 @@ one value per feature. The methods:
          (fung_gflasso, attribution/README.md)
   SHAP   DeepSHAP (shap.DeepExplainer, optional dependency) of the prediction of the
          feature with the largest error
+
+The methods of the papers after Fung et al., one module each: SHATS (attribution/shats.py,
+Franco de la Peña et al. 2025), CONDATTR (attribution/condattr.py, Mishra et al., ECML
+PKDD 2026), FM (attribution/fm.py, Avdalović et al. 2025) and STAGNN (attribution/stagnn.py,
+Koistinen et al. 2026: the per-node error, the explanation of the STA-GNN detector only).
+They return one value per feature, (n, d).
+
+LOOKBACK and LOOKBACK-ZR (attribution/lookback.py) do not explain the input window: they
+look back from the explained row over the whole series and rank the features by when
+their anomaly began (explain_rows and main_attribution.py pass them the series).
+
+Reference methods that do not explain the detector, to tell what an explanation adds
+(attribution/EVALUATION.md):
+
+  VALUE   the input window itself: summed by ``aggregate``, how far each feature is from
+          its training mean (in standard deviations, the data being standardised) over
+          the window. What LEMNA-FUNG is proportional to.
+  ZSCORE  |x[t] - mean| / std of the observed row: the error of a detector that always
+          predicts the training mean (no model)
+  RANDOM  uniform random scores (expected AvgRank 0.5)
 """
 from __future__ import annotations
 
@@ -38,11 +64,18 @@ from typing import Dict, Optional, Sequence
 import numpy as np
 import tensorflow as tf
 
-from adversarial.constants import ONE_STEP_MODELS, POINT_MODELS
+from adversarial.constants import CLASSIFIER_MODELS, ONE_STEP_MODELS, POINT_MODELS, WINDOW_MODELS
 from adversarial.errors import history_index_matrix_np
 
-METHODS = ("MSE", "SM", "SG", "IG", "EG", "LEMNA", "LEMNA-FUNG", "SHAP")
+METHODS = ("MSE", "SM", "SG", "IG", "EG", "LEMNA", "LEMNA-FUNG", "SHAP", "SHATS", "CONDATTR", "FM", "STAGNN",
+           "LOOKBACK", "LOOKBACK-ZR", "VALUE", "ZSCORE", "RANDOM")
+# methods that need the whole series up to the explained row, not only its input window
+# (attribution/lookback.py; main_attribution.py calls them with the series)
+SERIES_METHODS = ("LOOKBACK", "LOOKBACK-ZR")
+# methods that need the per-feature errors of the detector (not a classifier's)
+ERROR_METHODS = ("MSE", "LEMNA-FUNG", "SHAP")
 GRADIENT_METHODS = ("SM", "SG", "IG", "EG")
+REFERENCE_METHODS = ("VALUE", "ZSCORE", "RANDOM")
 
 
 def aggregate(attribution: np.ndarray) -> np.ndarray:
@@ -62,7 +95,8 @@ class DetectorExplainer:
     the methods without gradients (MSE, LEMNA, LEMNA-FUNG) apply to it.
     ``baseline`` (L, d) is the IG baseline (the mean benign window) and ``background``
     (B, L, d) the benign windows EG and SHAP draw from (``benign_windows``,
-    ``background_subset``)."""
+    ``background_subset``). ``mean`` and ``std`` (d,) are the benign statistics of the
+    reference methods VALUE and ZSCORE (default 0 and 1: standardised data)."""
 
     def __init__(self, model: tf.keras.Model, model_type: str, history: Optional[int],
                  baseline: Optional[np.ndarray] = None, background: Optional[np.ndarray] = None,
@@ -70,33 +104,58 @@ class DetectorExplainer:
         self.model = model
         self.model_type = model_type
         self.is_baseline = hasattr(model, "feature_scores")
+        self.window_model = model_type in WINDOW_MODELS
+        self.classifier = model_type in CLASSIFIER_MODELS
+        # the input window ends at the scored row (no separate observed row)
+        self.ends_at_row = self.is_baseline or self.window_model or self.classifier
         self.one_row = not self.is_baseline and (model_type in POINT_MODELS or model_type in ONE_STEP_MODELS)
         if self.is_baseline:
             self.length = int(model.history) + 1
+        elif self.ends_at_row:
+            self.length = int(history) + 1
         else:
             self.length = 1 if self.one_row else int(history)
         self.batch = int(batch)
         self.rng = np.random.default_rng(seed)
         self.baseline = None if baseline is None else np.asarray(baseline, dtype=np.float32)
         self.background = None if background is None else np.asarray(background, dtype=np.float32)
+        self.mean: Optional[np.ndarray] = None
+        self.std: Optional[np.ndarray] = None
+        # SHATS and CONDATTR (attribution/shats.py, condattr.py, their setup): the
+        # detector's threshold, ShaTS's background windows, CondAttr's retriever
+        self.theta: Optional[float] = None
+        self.shats_background: Optional[np.ndarray] = None
+        self.shats_subsets: Optional[int] = None
+        self.retriever = None
+        self.condattr_k = 3
+        self.shapley_output = "probability"  # or "score": the raw anomaly score
         self._grad_fn = tf.function(self._gradients, reduce_retracing=True)
 
     # ------------------------------------------------------------------ geometry
     @property
     def first_row(self) -> int:
         """First row of a test file the detector can score."""
-        if self.is_baseline:
+        if self.ends_at_row:
             return self.length - 1
         if self.model_type in POINT_MODELS:
             return 0
         return self.length
+
+    def window_rows(self, row: int) -> np.ndarray:
+        """Rows of the series in the input window of the scored ``row`` (L,)."""
+        r = int(row)
+        if self.ends_at_row:
+            return np.arange(r - self.length + 1, r + 1)
+        if self.model_type in POINT_MODELS:
+            return np.array([r])
+        return np.arange(r - self.length, r)
 
     def inputs(self, x: np.ndarray, rows: Sequence[int]) -> np.ndarray:
         """Input windows (n, L, d) of the scored ``rows`` of the series ``x``."""
         rows = np.asarray(rows, dtype=np.int64)
         if np.any(rows < self.first_row) or np.any(rows >= len(x)):
             raise ValueError(f"rows outside [{self.first_row}, {len(x)})")
-        if self.is_baseline:  # x[r - history .. r], the row included
+        if self.ends_at_row:  # x[r - history .. r], the row included
             return np.asarray(x[history_index_matrix_np(rows + 1, self.length, 0)], dtype=np.float32)
         if self.model_type in POINT_MODELS:
             return np.asarray(x[rows][:, None, :], dtype=np.float32)
@@ -121,9 +180,17 @@ class DetectorExplainer:
         if self.is_baseline:
             last = np.array([self.length - 1])
             return np.stack([self.model.feature_scores(np.asarray(w, dtype=np.float64), last)[0] for w in inp])
+        if self.classifier:
+            raise ValueError(f"{self.model_type} is a classifier: no per-feature errors (MSE, LEMNA-FUNG and SHAP "
+                             "do not apply)")
+        if self.window_model:  # the window reconstructs itself; observed is its last row
+            inp = np.asarray(inp, dtype=np.float32)
+            return np.mean(np.square(self.predict(inp).reshape(inp.shape) - inp), axis=1)
         return np.square(self.predict(inp) - np.asarray(observed, dtype=np.float32))
 
     def score(self, inp: np.ndarray, observed: np.ndarray) -> np.ndarray:
+        if self.classifier:  # the probability of an attack
+            return self.predict(np.asarray(inp, dtype=np.float32))[:, 0].astype(np.float64)
         e = self.errors(inp, observed)
         return e.max(axis=1) if self.is_baseline else e.mean(axis=1)
 
@@ -131,7 +198,14 @@ class DetectorExplainer:
         with tf.GradientTape() as tape:
             tape.watch(inp)
             # instances are independent: the gradient of the sum is each one's gradient
-            loss = tf.reduce_sum(tf.reduce_mean(tf.square(self._call(inp) - observed), axis=1))
+            out = self._call(inp)
+            if self.classifier:
+                loss = tf.reduce_sum(out[:, 0])
+            elif self.window_model:
+                target = tf.reshape(inp, [tf.shape(inp)[0], -1])
+                loss = tf.reduce_sum(tf.reduce_mean(tf.square(out - target), axis=1))
+            else:
+                loss = tf.reduce_sum(tf.reduce_mean(tf.square(out - observed), axis=1))
         return tape.gradient(loss, inp)
 
     def gradients(self, inp: np.ndarray, observed: np.ndarray) -> np.ndarray:
@@ -150,7 +224,11 @@ class DetectorExplainer:
         """Attributions of ``n`` instances: (n, d) for MSE, (n, L, d) otherwise."""
         fn = {"MSE": self.mse, "SM": self.saliency, "SG": self.smoothgrad, "IG": self.integrated_gradients,
               "EG": self.expected_gradients, "LEMNA": self.lemna, "LEMNA-FUNG": self.lemna_fung,
-              "SHAP": self.shap}.get(method)
+              "SHAP": self.shap, "SHATS": self.shats, "CONDATTR": self.condattr, "FM": self.fm,
+              "STAGNN": self.stagnn,
+              "VALUE": self.value, "ZSCORE": self.zscore, "RANDOM": self.random}.get(method)
+        if method in SERIES_METHODS:
+            raise ValueError(f"{method} needs the series: attribution.lookback.explain or explain_rows")
         if fn is None:
             raise ValueError(f"unknown method {method!r} ({', '.join(METHODS)})")
         return fn(np.asarray(inp, dtype=np.float32), np.asarray(observed, dtype=np.float32), **kw)
@@ -222,6 +300,22 @@ class DetectorExplainer:
             out[i] = coef.reshape(inp[i].shape)
         return out
 
+    def _stats(self, d):
+        mean = np.zeros(d, np.float32) if self.mean is None else np.asarray(self.mean, np.float32)
+        std = np.ones(d, np.float32) if self.std is None else np.asarray(self.std, np.float32)
+        return mean, np.where(std > 0, std, 1.0).astype(np.float32)
+
+    def value(self, inp, observed):
+        mean, std = self._stats(inp.shape[-1])
+        return (inp - mean) / std
+
+    def zscore(self, inp, observed):
+        mean, std = self._stats(observed.shape[-1])
+        return np.abs(observed - mean) / std
+
+    def random(self, inp, observed):
+        return self.rng.random((len(inp), inp.shape[-1])).astype(np.float32)
+
     def shap(self, inp, observed):
         try:
             import shap
@@ -237,6 +331,43 @@ class DetectorExplainer:
             v = values[top] if isinstance(values, list) else np.asarray(values)[..., top]
             out[i] = np.asarray(v).reshape(inp[i].shape)
         return out
+
+    # ------------------------------------------------------------------ later work
+    def context(self, inp: np.ndarray, observed: np.ndarray) -> np.ndarray:
+        """What the score of one instance depends on, (C, d): its input window and its
+        observed row (C = L + 1), or the window alone when it ends at the scored row."""
+        if self.ends_at_row:
+            return np.asarray(inp, dtype=np.float32)
+        return np.concatenate([inp, np.asarray(observed, dtype=np.float32)[None]], axis=0)
+
+    def contexts(self, x: np.ndarray, rows: Sequence[int]) -> np.ndarray:
+        """The contexts (n, C, d) of the scored ``rows`` of ``x``."""
+        rows = np.asarray(rows, dtype=np.int64)
+        if self.ends_at_row:
+            return self.inputs(x, rows)
+        return np.concatenate([self.inputs(x, rows), np.asarray(x[rows], dtype=np.float32)[:, None, :]], axis=1)
+
+    def context_score(self, ctx: np.ndarray) -> np.ndarray:
+        """The anomaly score of contexts (n, C, d)."""
+        if self.ends_at_row:
+            return self.score(ctx, ctx[:, -1])
+        return self.score(ctx[:, :-1], ctx[:, -1])
+
+    def shats(self, inp, observed):
+        from .shats import explain
+        return explain(self, inp, observed)
+
+    def condattr(self, inp, observed):
+        from .condattr import explain
+        return explain(self, inp, observed)
+
+    def fm(self, inp, observed, **kw):
+        from .fm import explain
+        return explain(self, inp, observed, **kw)
+
+    def stagnn(self, inp, observed):
+        from .stagnn import explain
+        return explain(self, inp, observed)
 
 
 def fung_gflasso(x: np.ndarray, y: np.ndarray, lam: float = 1.0, gamma: float = 1.0, eps: float = 1.0,
@@ -312,4 +443,11 @@ def explain_rows(explainer: DetectorExplainer, x: np.ndarray, rows: Sequence[int
     rows = np.asarray(rows, dtype=np.int64)
     inp = explainer.inputs(x, rows)
     observed = np.asarray(x[rows], dtype=np.float32)
-    return {m: explainer.explain(m, inp, observed, **((options or {}).get(m, {}))) for m in methods}
+    out = {}
+    for m in methods:
+        if m in SERIES_METHODS:
+            from .lookback import explain as lookback
+            out[m] = lookback(explainer, x, rows, m)
+        else:
+            out[m] = explainer.explain(m, inp, observed, **((options or {}).get(m, {})))
+    return out

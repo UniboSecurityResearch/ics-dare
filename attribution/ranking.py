@@ -14,6 +14,9 @@ when f has the largest score. Per (attack, feature, method), as in Fung et al.:
   rank_best   the best rank over the N rows
   rank_tavg   the rank of the time average of the scores, each row's scores first
               normalised to sum 1
+
+Fung et al.'s AvgRank divides a rank by the number of features (``normalised_rank``);
+attribution/EVALUATION.md describes the whole evaluation protocol.
 """
 from __future__ import annotations
 
@@ -49,10 +52,45 @@ def timing_ranks(scores: np.ndarray, index: int) -> Dict[str, float]:
                 rank_tavg=rank_of(normalise(s).sum(axis=0), index))
 
 
-def ensemble(per_method: Sequence[np.ndarray]) -> np.ndarray:
+def ensemble(per_method: Sequence[np.ndarray], weights: Optional[Sequence] = None) -> np.ndarray:
     """Sum of the row-normalised scores of several methods (Fung et al.'s "slice"
-    average of MSE, SM and LEMNA)."""
-    return np.sum([normalise(s) for s in per_method], axis=0)
+    average of MSE, SM and LEMNA). ``weights``: one per method, a number or a vector
+    over the features (``beta_weights``)."""
+    if weights is None:
+        weights = [1.0] * len(per_method)
+    return np.sum([np.asarray(w, dtype=np.float64) * normalise(s) for s, w in zip(per_method, weights)], axis=0)
+
+
+def beta_weights(methods: Sequence[str], actuator_mask: np.ndarray, beta: float) -> list:
+    """Fung et al.'s s_AVG-beta (NDSS 2024, Sec. IV-D): MSE + SM + LEMNA for a sensor,
+    MSE + beta SM + beta LEMNA for an actuator. Every method but MSE gets weight beta on
+    the actuator features; beta = 1 is the plain average (their best: beta = 2.5)."""
+    mask = np.asarray(actuator_mask, dtype=bool)
+    ml = np.where(mask, float(beta), 1.0)
+    return [np.ones(mask.shape) if m == "MSE" else ml for m in methods]
+
+
+def normalised_rank(rank: float, n_features: int) -> float:
+    """Fung et al.'s AvgRank of one manipulation: rank / number of features (0.25: the
+    manipulated feature is in the top 25 %)."""
+    return float(rank) / float(n_features)
+
+
+def recall_at_k(scores: np.ndarray, indices: Sequence[int], k: int) -> float:
+    """Share of the manipulated features ``indices`` among the ``k`` top-scored ones
+    (ties counted against them, as ``rank_of``): Recall@k of Mishra et al. (ECML PKDD
+    2026) for attacks on several features."""
+    s = np.asarray(scores, dtype=np.float64)
+    return float(np.mean([rank_of(s, int(i)) <= k for i in indices]))
+
+
+def group_scores(scores: np.ndarray, groups: Sequence[Optional[str]]):
+    """Per-row score of every group of features (a process stage), the largest score of
+    its features (the size of a stage does not count): (labels, (N, G))."""
+    s = np.atleast_2d(np.asarray(scores, dtype=np.float64))
+    labels = sorted({g for g in groups if g is not None})
+    out = np.stack([s[:, [i for i, g in enumerate(groups) if g == lab]].max(axis=1) for lab in labels], axis=1)
+    return labels, out
 
 
 def sample_rows(start: int, end: int, first_valid: int, count: int, from_row: Optional[int] = None) -> np.ndarray:

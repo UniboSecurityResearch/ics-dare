@@ -49,6 +49,8 @@ def load_model_adapter(path: str) -> ModelAdapter:
 
     keras_error: Optional[Exception] = None
     try:
+        from detector.store import register_custom_layers
+        register_custom_layers()
         keras_model = tf.keras.models.load_model(str(model_path), compile=False)
         keras_model.trainable = False
         return ModelAdapter(keras_model, keras_model, "tf.keras.models.load_model")

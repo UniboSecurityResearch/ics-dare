@@ -60,6 +60,8 @@ def load_detector(model_dir: str, allow_baseline: bool = False):
                              "command needs a neural detector of main_train.py")
         from baselines import load_baseline
         return load_baseline(stored.json_path[:-5]), stored.model_type, stored.history, stored.params, stored.name
+    from detector.store import register_custom_layers
+    register_custom_layers()
     model = tf.keras.models.load_model(stored.model_path, compile=False)
     model.trainable = False
     history = stored.params.get("history")
